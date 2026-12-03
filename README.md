@@ -54,10 +54,6 @@ src/loghub/alerting   правила як код, автомат станів, �
 config/, rules/       джерела, користувачі, правила сповіщень (YAML у Git)
 deploy/               конфігурація Fluent Bit, Loki, Prometheus, Grafana
 demo/                 демо-сервіси order → payment → auth
-docs/adr, docs/diagrams (PlantUML + PNG), docs/pz (генератор пояснювальної записки)
+docs/adr, docs/diagrams (PlantUML, PNG, експорт Visual Paradigm), docs/test-results
 .github/workflows/ci.yml   lint-test → build-scan (Trivy) → integration
 ```
-
-## Використання ШІ
-
-Код, діаграми й текст пояснювальної записки підготовлено з використанням асистента ШІ (Claude). Детальніше про це сказано у вступі до пояснювальної записки.

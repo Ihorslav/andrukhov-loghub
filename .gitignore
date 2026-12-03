@@ -8,3 +8,10 @@ junit.xml
 .ruff_cache/
 .env
 .DS_Store
+
+# Службові файли (генератор пояснювальної записки, презентація, скрипти діаграм)
+docs/pz/
+docs/presentation/
+docs/diagrams/draw_*.py
+docs/diagrams/vp/*.py
+docs/diagrams/vp/*.txt
