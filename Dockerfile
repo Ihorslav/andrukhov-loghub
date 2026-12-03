@@ -6,6 +6,8 @@ COPY src ./src
 RUN pip wheel --no-cache-dir --wheel-dir /wheels .
 
 FROM python:3.12-slim
+# Оновлення системних пакетів базового образу: закриває відомі CVE, для яких уже є виправлення
+RUN apt-get update && apt-get upgrade -y --no-install-recommends && rm -rf /var/lib/apt/lists/*
 RUN useradd -r -u 10001 loghub && mkdir -p /var/lib/loghub && chown loghub /var/lib/loghub
 COPY --from=build /wheels /wheels
 RUN pip install --no-cache-dir /wheels/*.whl && rm -rf /wheels
