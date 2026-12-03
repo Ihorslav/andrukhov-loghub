@@ -1,0 +1,26 @@
+@startuml seq_trace
+title Послідовність: перегляд запиту за trace_id (UC-04)
+actor "Інженер" as eng
+participant "Клієнт API / Grafana" as cli
+participant "query-service" as ctl <<controller>>
+participant logql as ql
+participant LokiClient as lc
+participant "Grafana Loki" as loki
+autonumber
+eng -> cli : відкрити запит за trace_id
+cli -> ctl : GET /api/v1/traces/{trace_id}, Bearer
+alt токен дійсний, роль >= VIEWER
+  ctl -> ctl : current_user(); require(VIEWER)
+  ctl -> ql : build_query(SearchFilter(trace_id))
+  ql --> ctl : LogQL
+  ctl -> lc : query_range(query, now-24h, now, 1000)
+  lc -> loki : GET /loki/api/v1/query_range
+  loki --> lc : потоки
+  lc --> ctl : items
+  ctl -> ctl : сортування за часом
+  ctl --> cli : 200 {items, services}
+  cli --> eng : хронологія order -> payment -> auth
+else інакше
+  ctl --> cli : 401 / 400
+end
+@enduml

@@ -1,0 +1,56 @@
+@startuml class_domain
+title Діаграма класів предметної області
+enum Severity { TRACE
+DEBUG
+INFO
+WARN
+ERROR
+FATAL }
+enum Role { VIEWER
+OPERATOR
+ADMIN }
+class LogRecord { -timestamp: datetime
+-observedTimestamp: datetime
+-severity: Severity
+-body: str
+-service: str
+-environment: str
+-traceId: str [0..1]
+-spanId: str [0..1]
+-attributes: dict
++labels(): dict
++toJson(): str }
+class Source { -id: UUID
+-name: str
+-format: SourceFormat
+-apiKeyHash: str
+-enabled: bool
++verifyKey(key): bool }
+class RetentionPolicy { -days: int = 14
+-maxDays: int = 30
++validate() }
+class User { -id: UUID
+-login: str
+-role: Role
++can(action): bool }
+class AlertRule { -id: str
+-selector: dict
+-pattern: str [0..1]
+-threshold: int
+-window: timedelta
+-suppressFor: timedelta
++query(): str }
+class AlertEvent { -state: AlertState
+-value: int
+-startedAt: datetime
+-resolvedAt: datetime [0..1] }
+class NotificationChannel <<value object>> { -type: ChannelType
+-target: str }
+LogRecord "*" -- "1" Severity : має рівень
+LogRecord "*" -- "1" Source : надходить від
+Source *-- "1" RetentionPolicy
+User "*" -- "1" Role
+AlertRule *-- "0..*" AlertEvent : породжує
+AlertRule -- "1..*" NotificationChannel : доставляється в
+User ..> AlertRule : керує
+@enduml

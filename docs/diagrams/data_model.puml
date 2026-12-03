@@ -1,0 +1,45 @@
+@startuml data_model
+title Модель даних LogHub
+package "Сховище логів (Loki)" {
+  class LogStream <<потік>> { service: label
+  env: label
+  level: label }
+  class Entry <<запис>> { timestamp: int64 (нс)
+  line: JSON }
+  class LineDocument <<JSON-схема>> { ts
+  observed_ts
+  severity_number: 1..24
+  msg
+  trace_id [0..1]
+  span_id [0..1]
+  attrs [0..1] }
+  LogStream *-- "0..*" Entry
+  Entry ..> LineDocument : line =
+}
+package "Конфігурація як код і стан" {
+  class Source <<sources.yaml>> { name
+  format
+  environment
+  api_key_sha256
+  retention_days: 1..30
+  enabled }
+  class User <<users.yaml>> { login
+  role
+  token_sha256 }
+  class AlertRule <<rules/*.yaml>> { id
+  selector
+  pattern [0..1]
+  threshold
+  window, for, suppress_for }
+  class Channel { type
+  target }
+  class RuleState <<alert-state.json>> { state
+  value
+  pending_since
+  notified_at }
+  class SpoolBatch <<spool/*.json>> { streams }
+  AlertRule *-- "1..*" Channel
+  AlertRule -- "1" RuleState
+}
+SpoolBatch ..> LogStream : дозапис
+@enduml

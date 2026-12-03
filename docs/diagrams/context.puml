@@ -1,0 +1,16 @@
+@startuml context
+title Контекстна діаграма системи LogHub
+skinparam rectangle { BackgroundColor #EAF1FB }
+actor "Розробник" as dev
+actor "Черговий інженер (SRE)" as sre
+actor "Адміністратор платформи" as admin
+rectangle "Сервіси-джерела логів\n(контейнеризовані застосунки)" as src
+rectangle "Канал сповіщень\n(Telegram / e-mail)" as notif
+rectangle "LogHub\nплатформа агрегації та аналізу логів" as hub #1F4E78
+src --> hub : записи журналів (stdout/JSON/syslog)
+dev --> hub : пошук логів, дашборди
+sre --> hub : пошук, правила сповіщень
+admin --> hub : джерела, зберігання, доступ
+hub --> notif : сповіщення
+notif --> sre
+@enduml

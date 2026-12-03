@@ -1,0 +1,21 @@
+@startuml cicd
+title Конвеєр CI (GitHub Actions, .github/workflows/ci.yml)
+start
+:push / pull request;
+partition "lint-test" {
+  :ruff check;
+  :validate rules/*.yaml;
+  :pytest --cov (84 тести);
+}
+partition "build-scan" {
+  :docker compose build;
+  :Trivy (CRITICAL, HIGH);
+}
+partition "integration" {
+  :docker compose up --wait;
+  :pytest -m integration;
+  :docker compose down -v;
+}
+:merge у main після рев'ю;
+stop
+@enduml

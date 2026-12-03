@@ -1,0 +1,13 @@
+@startuml state_alert
+title Діаграма станів правила сповіщення
+[*] --> OK
+OK --> Pending : value > threshold
+Pending --> OK : value <= threshold
+Pending --> Firing : триває >= for / надіслати сповіщення
+Firing --> Suppressed : повторне спрацювання
+Suppressed --> Firing : suppressFor минув
+Firing --> Resolved : value <= threshold / сповіщення про відновлення
+Suppressed --> Resolved : value <= threshold / сповіщення про відновлення
+Resolved --> OK : value <= threshold
+Resolved --> Pending : value > threshold
+@enduml

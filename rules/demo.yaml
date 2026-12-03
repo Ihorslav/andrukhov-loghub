@@ -1,0 +1,31 @@
+rules:
+  - id: payment-gateway-timeouts
+    description: Збої платіжного шлюзу (timeout) у сервісі оплати
+    selector: {service: payment, level: error}
+    pattern: timeout
+    threshold: 3
+    window: 1m
+    for: 30s
+    suppress_for: 10m
+    channels:
+      - {type: telegram, target: "${TELEGRAM_CHAT_ID}"}
+      - {type: log}
+  - id: any-fatal
+    description: Будь-яка подія рівня FATAL
+    selector: {level: fatal}
+    threshold: 0
+    window: 5m
+    for: 0s
+    suppress_for: 30m
+    channels:
+      - {type: log}
+  - id: auth-bruteforce
+    description: Підозріло багато невдалих входів
+    selector: {service: auth, level: warn}
+    pattern: невірним паролем
+    threshold: 20
+    window: 5m
+    for: 1m
+    suppress_for: 15m
+    channels:
+      - {type: log}

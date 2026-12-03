@@ -1,0 +1,14 @@
+{
+ "duration_s": 63.7,
+ "workers": 8,
+ "batch": 500,
+ "records_sent": 527500,
+ "http_errors": 11265,
+ "throughput_rps": 8280,
+ "ingest_request_p95_ms": 71.5,
+ "ingest_to_search_p50_s": 0.49,
+ "ingest_to_search_p95_s": 0.49,
+ "probes": 1,
+ "search_24h_p95_s": 0.03,
+ "search_24h_median_s": 0.012
+}

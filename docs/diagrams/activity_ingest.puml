@@ -1,0 +1,22 @@
+@startuml activity_ingest
+title Діаграма діяльності конвеєра приймання
+start
+:Прийняти пакет записів (HTTP POST);
+if (ключ вірний і розмір допустимий?) then (так)
+  repeat
+    :Визначити формат джерела;
+    :Розібрати запис (Parser з ParserRegistry);
+    :Нормалізувати поля (схема OpenTelemetry);
+    :Замаскувати персональні дані (Masker);
+    :Додати до буфера (BatchBuffer);
+  repeat while (буфер не заповнений і таймер не сплив?) is (так)
+  repeat
+    :Надіслати потоки в Loki (LokiWriter);
+    backward :Записати у спул, повторити з затримкою;
+  repeat while (помилка?) is (так)
+  :Повернути Ack;
+else (ні)
+  :Відхилити: 401 / 413;
+endif
+stop
+@enduml

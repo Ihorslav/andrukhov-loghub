@@ -1,0 +1,145 @@
+# LogHub: уся платформа однією командою — docker compose up -d --build
+name: loghub
+
+x-loghub: &loghub
+  image: loghub/platform:0.1.0
+  restart: unless-stopped
+  mem_limit: 256m
+
+x-demo-logging: &demo-logging
+  driver: fluentd
+  options:
+    fluentd-address: 127.0.0.1:24224
+    fluentd-async: "true"
+    tag: demo.{{.Name}}
+
+services:
+  # ---------- контур застосунків (app_net)
+  demo-order:
+    build: ./demo
+    image: loghub/demo:0.1.0
+    environment: {SERVICE: order, DOWNSTREAM: "http://demo-payment:8000/", LOAD_RPS: "5"}
+    networks: [app_net]
+    logging: *demo-logging
+    depends_on: [fluent-bit]
+  demo-payment:
+    image: loghub/demo:0.1.0
+    environment: {SERVICE: payment, DOWNSTREAM: "http://demo-auth:8000/", ERROR_RATE: "0.08"}
+    networks: [app_net]
+    logging: *demo-logging
+    depends_on: [fluent-bit, demo-order]
+  demo-auth:
+    image: loghub/demo:0.1.0
+    environment: {SERVICE: auth}
+    networks: [app_net]
+    logging: *demo-logging
+    depends_on: [fluent-bit, demo-order]
+
+  fluent-bit:
+    image: fluent/fluent-bit:3.2
+    environment: {INGEST_API_KEY: "${INGEST_API_KEY:-demo-ingest-key-change-me}"}
+    volumes:
+      - ./deploy/fluent-bit.conf:/fluent-bit/etc/fluent-bit.conf:ro
+      - fb_buffer:/fluent-bit/buffer
+    ports: ["127.0.0.1:24224:24224"]
+    networks: [app_net]
+    mem_limit: 64m
+    restart: unless-stopped
+
+  # ---------- сервіси платформи
+  ingest-service:
+    <<: *loghub
+    build: .  # один образ для трьох сервісів збирається один раз
+    command: ["uvicorn", "--factory", "loghub.ingest.app:main", "--host", "0.0.0.0", "--port", "8080"]
+    environment: {LOKI_URL: "http://loki:3100", SOURCES_FILE: /etc/loghub/sources.yaml}
+    ports: ["8080:8080"]  # прямий доступ застосунків без агента (UC-01)
+    volumes:
+      - ./config/sources.yaml:/etc/loghub/sources.yaml:ro
+      - spool:/var/lib/loghub
+    networks: [app_net, internal_net]
+    depends_on: {loki: {condition: service_healthy}}
+    healthcheck: &hc
+      test: ["CMD", "python", "-c", "import urllib.request,sys; urllib.request.urlopen('http://127.0.0.1:8080/healthz')"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  query-service:
+    <<: *loghub
+    command: ["uvicorn", "--factory", "loghub.query.app:main", "--host", "0.0.0.0", "--port", "8081"]
+    environment: {LOKI_URL: "http://loki:3100", USERS_FILE: /etc/loghub/users.yaml}
+    volumes: ["./config/users.yaml:/etc/loghub/users.yaml:ro"]
+    ports: ["8081:8081"]
+    networks: [app_net, internal_net]
+    depends_on: {loki: {condition: service_healthy}}
+    healthcheck:
+      <<: *hc
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8081/healthz')"]
+
+  # ---------- внутрішній контур (internal_net)
+  alert-service:
+    <<: *loghub
+    command: ["uvicorn", "--factory", "loghub.alerting.app:main", "--host", "0.0.0.0", "--port", "8082"]
+    environment:
+      LOKI_URL: "http://loki:3100"
+      RULES_DIR: /etc/loghub/rules
+      EVAL_PERIOD: "30"
+      TELEGRAM_TOKEN: "${TELEGRAM_TOKEN:-}"
+      TELEGRAM_CHAT_ID: "${TELEGRAM_CHAT_ID:-}"
+    volumes:
+      - ./rules:/etc/loghub/rules:ro
+      - alert_state:/var/lib/loghub
+    networks: [internal_net]
+    depends_on: {loki: {condition: service_healthy}}
+    healthcheck:
+      <<: *hc
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8082/healthz')"]
+
+  loki:
+    image: grafana/loki:3.4.2
+    command: ["-config.file=/etc/loki/config.yaml"]
+    volumes:
+      - ./deploy/loki-config.yaml:/etc/loki/config.yaml:ro
+      - loki_data:/loki
+    networks: [internal_net]
+    mem_limit: 1g
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3100/ready | grep -q ready"]
+      interval: 10s
+      timeout: 3s
+      retries: 12
+      start_period: 20s
+
+  prometheus:
+    image: prom/prometheus:v3.2.1
+    volumes:
+      - ./deploy/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prom_data:/prometheus
+    networks: [internal_net]
+    mem_limit: 512m
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:11.5.2
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: "${GRAFANA_ADMIN_PASSWORD:-change-me}"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+    volumes:
+      - ./deploy/grafana/provisioning:/etc/grafana/provisioning:ro
+    ports: ["3000:3000"]
+    networks: [internal_net]
+    depends_on: {loki: {condition: service_healthy}}
+    mem_limit: 512m
+    restart: unless-stopped
+
+networks:
+  app_net:
+  internal_net:
+
+volumes:
+  fb_buffer:
+  spool:
+  alert_state:
+  loki_data:
+  prom_data:

@@ -1,0 +1,38 @@
+@startuml class_ingest
+title Діаграма класів підсистеми приймання
+class IngestController <<controller>> { -pipeline: IngestPipeline
++post_logs(batch, key): Ack }
+class IngestPipeline { -registry: ParserRegistry
+-masker: Masker
+-buffer: BatchBuffer
++process(raw, source): list }
+class ParserRegistry { -parsers: dict
++register(fmt, parser)
++get(fmt): Parser }
+interface Parser { +parse(raw): LogRecord }
+class JsonParser
+class RegexParser { -pattern: Pattern }
+class SyslogParser
+class Masker { -rules: list
++apply(record): LogRecord }
+class MaskingRule { -name: str
+-regex: Pattern
+-replacement: str }
+class BatchBuffer { -maxSize: int
+-flushInterval: float
++add(record)
++flush() }
+interface StorageGateway { +push(streams) }
+class LokiWriter <<adapter>>
+IngestController --> IngestPipeline : викликає
+IngestPipeline o-- ParserRegistry
+IngestPipeline o-- Masker
+IngestPipeline o-- BatchBuffer
+ParserRegistry o-- "0..*" Parser
+Parser <|.. JsonParser
+Parser <|.. RegexParser
+Parser <|.. SyslogParser
+Masker *-- "1..*" MaskingRule
+BatchBuffer ..> StorageGateway : <<use>>
+StorageGateway <|.. LokiWriter
+@enduml

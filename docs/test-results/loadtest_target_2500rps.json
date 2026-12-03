@@ -1,0 +1,17 @@
+{
+ "run": "7e77ee4a",
+ "duration_s": 91.3,
+ "workers": 5,
+ "batch": 500,
+ "rate_batches_s": 5.0,
+ "records_sent": 225000,
+ "http_errors": 0,
+ "error_codes": {},
+ "throughput_rps": 2464,
+ "ingest_request_p95_ms": 85.6,
+ "ingest_to_search_p50_s": 1.74,
+ "ingest_to_search_p95_s": 3.73,
+ "probes": 32,
+ "search_24h_p95_s": 0.106,
+ "search_24h_median_s": 0.056
+}

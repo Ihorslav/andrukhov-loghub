@@ -1,0 +1,19 @@
+@startuml packages
+title Діаграма пакетів LogHub
+package loghub.ingest { }
+package loghub.query { }
+package loghub.alerting { }
+package loghub.core.parsing { }
+package loghub.core.masking { }
+package loghub.core.domain { }
+package loghub.common { }
+loghub.ingest ..> loghub.core.parsing
+loghub.ingest ..> loghub.core.masking
+loghub.ingest ..> loghub.common
+loghub.query ..> loghub.core.domain
+loghub.query ..> loghub.common
+loghub.alerting ..> loghub.core.domain
+loghub.alerting ..> loghub.common
+loghub.core.parsing ..> loghub.core.domain
+loghub.core.masking ..> loghub.core.domain
+@enduml

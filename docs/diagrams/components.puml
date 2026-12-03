@@ -1,0 +1,23 @@
+@startuml components
+title Діаграма компонентів LogHub
+[Демо-сервіси] as demo
+[Fluent Bit] as fb
+[ingest-service] as ing
+[Grafana Loki] as loki
+[query-service] as qs
+[alert-service] as al
+[Grafana] as gf
+[Prometheus] as prom
+[Telegram / SMTP] as notif
+[Клієнт API] as cli
+demo --> fb : stdout
+fb --> ing : HTTP JSON /api/v1/logs
+ing --> loki : Push API
+cli --> qs : REST /api/v1/search
+qs --> loki : Query API
+al --> loki : LogQL
+gf --> loki : LogQL (дашборди)
+al --> notif : Bot API / SMTP
+ing --> prom : /metrics
+al --> prom : /metrics
+@enduml

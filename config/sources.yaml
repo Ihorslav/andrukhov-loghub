@@ -1,0 +1,8 @@
+# Зареєстровані джерела логів. Зберігається лише SHA-256 від API-ключа.
+sources:
+  - name: docker-demo
+    format: json
+    environment: demo
+    # sha256("demo-ingest-key-change-me") — демонстраційний ключ з .env.example
+    api_key_sha256: 0a0fcf9d3fbaefa3c0eb9544b48302b07fcf7f8addf4dfd08789bff3648eb1ae
+    retention_days: 14

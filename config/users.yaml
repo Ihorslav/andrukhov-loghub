@@ -1,0 +1,11 @@
+# Користувачі query-service (RBAC). Демонстраційні токени: viewer-demo-token, operator-demo-token, admin-demo-token
+users:
+  - login: viewer
+    role: VIEWER
+    token_sha256: 21c9097bfc21fcec6c6a654c06e66753d0ae6def8a1d3f269cd7f4a7d436a072
+  - login: operator
+    role: OPERATOR
+    token_sha256: 053fa11d794b3d944f1cd07a6cd7e574762682bb9e02bbbac8fb0690c6403e6e
+  - login: admin
+    role: ADMIN
+    token_sha256: 9c588b0babd6a996be956ccc040751f16fb7f1c2cef21d40b265621d37b0a8bc

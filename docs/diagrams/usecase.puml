@@ -1,0 +1,34 @@
+@startuml usecase
+left to right direction
+title Діаграма варіантів використання системи LogHub
+actor "Сервіс-джерело" as src
+actor "Розробник" as dev
+actor "Черговий інженер (SRE)" as sre
+actor "Адміністратор платформи" as admin
+actor "Канал сповіщень" as notif
+rectangle LogHub {
+  usecase "UC-01 Надіслати записи журналу" as UC01
+  usecase "UC-02 Нормалізувати та замаскувати запис" as UC02
+  usecase "UC-03 Шукати логи за фільтрами" as UC03
+  usecase "UC-04 Переглянути логи за trace_id" as UC04
+  usecase "UC-05 Переглядати дашборд сервісів" as UC05
+  usecase "UC-06 Налаштувати правило сповіщення" as UC06
+  usecase "UC-07 Надіслати сповіщення" as UC07
+  usecase "UC-08 Керувати джерелами та зберіганням" as UC08
+  usecase "UC-09 Керувати доступом" as UC09
+  usecase "UC-10 Контролювати стан платформи" as UC10
+}
+src -- UC01
+UC01 ..> UC02 : <<include>>
+dev -- UC03
+sre -- UC03
+UC04 ..> UC03 : <<extend>>
+dev -- UC05
+sre -- UC05
+sre -- UC06
+admin -- UC06
+UC07 -- notif
+admin -- UC08
+admin -- UC09
+admin -- UC10
+@enduml

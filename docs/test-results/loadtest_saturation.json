@@ -1,0 +1,15 @@
+{
+ "run": "c38df3e8",
+ "duration_s": 72.7,
+ "workers": 8,
+ "batch": 500,
+ "records_sent": 1523500,
+ "http_errors": 4232,
+ "throughput_rps": 20949,
+ "ingest_request_p95_ms": 146.0,
+ "ingest_to_search_p50_s": 3.26,
+ "ingest_to_search_p95_s": 5.95,
+ "probes": 2,
+ "search_24h_p95_s": 0.1,
+ "search_24h_median_s": 0.052
+}

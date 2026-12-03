@@ -1,0 +1,25 @@
+@startuml seq_alert
+title Послідовність: оцінювання правил і сповіщення (UC-06, UC-07)
+participant AlertEvaluator as ev
+participant AlertRule as rule
+participant "Grafana Loki" as loki
+participant RuleState as st <<state>>
+participant TelegramNotifier as nt <<adapter>>
+participant "Telegram Bot API" as tg
+autonumber
+loop кожні 30 с, для кожного правила
+  ev -> rule : query()
+  rule --> ev : sum(count_over_time(...))
+  ev -> loki : GET /loki/api/v1/query
+  loki --> ev : value
+  ev -> st : step(value, threshold, now, for, suppress_for)
+  st --> ev : Event | None
+  opt подія != None
+    ev -> ev : render(rule, event, state)
+    ev -> nt : send(chat_id, text)
+    nt -> tg : POST /bot<token>/sendMessage
+    tg --> nt : 200 OK
+  end
+end
+ev -> ev : _save() -> alert-state.json
+@enduml

@@ -1,0 +1,26 @@
+@startuml deployment
+title Діаграма розгортання LogHub
+node "Віртуальна машина (Ubuntu 24.04 LTS)" <<device>> {
+  node "Docker Engine + Compose" <<execution environment>> {
+    frame app_net {
+      artifact "demo-order" <<container>>
+      artifact "demo-payment" <<container>>
+      artifact "demo-auth" <<container>>
+      artifact "fluent-bit" <<container>>
+    }
+    frame internal_net {
+      artifact "loki" <<container>>
+      artifact "prometheus" <<container>>
+      artifact "alert-service" <<container>>
+      artifact "grafana" <<container>>
+    }
+    artifact "ingest-service" <<container>>
+    artifact "query-service" <<container>>
+  }
+}
+node "ПК розробника (браузер)" <<device>> as pc
+node "Telegram API / SMTP" <<device>> as ext
+pc -- "grafana" : HTTP :3000
+pc -- "query-service" : HTTP :8081
+"alert-service" -- ext : HTTPS :443
+@enduml

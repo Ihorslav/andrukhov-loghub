@@ -1,0 +1,39 @@
+@startuml seq_ingest
+title Послідовність: приймання записів (UC-01, UC-02)
+participant "Демо-сервіс" as app
+participant "Fluent Bit" as fb
+participant "IngestController" as ctl <<controller>>
+participant IngestPipeline as pipe
+participant Parser as par <<interface>>
+participant Masker as mask
+participant BatchBuffer as buf
+participant LokiWriter as lw <<adapter>>
+participant "Grafana Loki" as loki
+autonumber
+app -> fb : рядок JSON у stdout (драйвер fluentd)
+fb -> ctl : POST /api/v1/logs, X-Api-Key
+ctl -> ctl : authenticate(key); розмір <= 1 МБ, <= 1000
+ctl -> pipe : process(items, format, defaults)
+loop для кожного запису
+  pipe -> par : parse(raw, defaults)
+  par --> pipe : LogRecord
+  pipe -> mask : apply(record)
+  mask --> pipe : LogRecord (ПД замасковано)
+end
+pipe --> ctl : records, Result
+ctl -> pipe : submit(records)
+pipe -> buf : add(record) x N : ready
+ctl --> fb : 202 Accepted
+opt буфер готовий (фонова задача)
+  pipe -> buf : drain()
+  buf --> pipe : list[LogRecord]
+  pipe -> lw : push(to_streams(items))
+  lw -> lw : split_streams() <= 1 МБ
+  alt Loki доступний
+    lw -> loki : POST /loki/api/v1/push
+    loki --> lw : 204
+  else 5xx / 429 / мережа
+    lw -> lw : 3 спроби (0,5/1/2 с) -> спул
+  end
+end
+@enduml
