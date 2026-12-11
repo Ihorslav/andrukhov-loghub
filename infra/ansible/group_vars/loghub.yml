@@ -17,3 +17,7 @@ docker_daemon_config:
   log-driver: json-file
   log-opts: {max-size: "10m", max-file: "3"}
   live-restore: true
+  # Класичне сховище образів (overlay2) замість containerd snapshotter, який Docker 29 вмикає
+  # на нових інсталяціях: cAdvisor v0.52 його не підтримує («failed to identify the read-write
+  # layer ID») і не бачить контейнерів — панелі ресурсів контейнерів порожні
+  features: {containerd-snapshotter: false}

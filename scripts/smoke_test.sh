@@ -5,7 +5,8 @@
 set -euo pipefail
 BASE=${1:-http://127.0.0.1}
 cd "$(dirname "$0")/.."
-KEY=$(grep -E '^INGEST_API_KEY=' .env | cut -d= -f2-)
+# Ключ: зі змінної INGEST_API_KEY (перевірка віддаленого сервера), інакше з локального .env
+KEY=${INGEST_API_KEY:-$(grep -E '^INGEST_API_KEY=' .env | cut -d= -f2-)}
 fail=0
 
 check() {  # check <очікуваний код> <опис> <curl-аргументи…>
@@ -28,7 +29,8 @@ check 202 "ingest запис з ключем → 202"    -X POST "$BASE/ingest/a
       -H 'Content-Type: application/json' -d "[{\"service\":\"smoke\",\"level\":\"info\",\"trace_id\":\"$TID\",\"msg\":\"smoke test\"}]"
 found=0
 for _ in $(seq 1 15); do
-  if curl -s --max-time 5 -H 'Authorization: Bearer viewer-demo-token' "$BASE/query/api/v1/traces/$TID?hours=1" | grep -q "$TID"; then found=1; break; fi
+  resp=$(curl -s --max-time 5 -H 'Authorization: Bearer viewer-demo-token' "$BASE/query/api/v1/traces/$TID?hours=1" || true)
+  if grep -q "$TID" <<<"$resp"; then found=1; break; fi
   sleep 1
 done
 if [ $found = 1 ]; then echo "  OK   запис знайдено в пошуку"; else echo "  FAIL запис не з'явився в пошуку за 15 с"; fail=1; fi

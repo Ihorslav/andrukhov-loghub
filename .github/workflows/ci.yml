@@ -255,7 +255,9 @@ jobs:
       - uses: actions/checkout@v7
       - name: Синхронізація конфігурації в ${{ env.APP_DIR }}
         run: |
-          rsync -a --delete \
+          # -rlt без прав/власника: права каталогів у /opt/loghub задає Ansible (роль app), інакше
+          # кожен деплой «змінював» би їх і повторний прогін Ansible не був би ідемпотентним
+          rsync -rlt --delete \
             --exclude '.env' --exclude '.deployed_tag' --exclude 'deploy/grafana/provisioning/alerting/telegram.yaml' \
             compose.yaml compose.observability.yaml compose.prod.yaml config rules deploy scripts "$APP_DIR"/
       - name: .env із секретів середовища production

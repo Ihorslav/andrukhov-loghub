@@ -67,7 +67,8 @@ ghcr.io/ihorslav/andrukhov-loghub/platform:1.0.0          # реліз із те
 - Інфраструктура: [infra/README.md](infra/README.md) — Terraform (ВМ Multipass) + Ansible ([ADR-0010](docs/adr/0010-terraform-ansible-split.md)).
 - CD: джоба `deploy` на self-hosted runner у ВМ → `scripts/deploy.sh sha-<commit>` (pull, up --wait, smoke-тест, автовідкат) ([ADR-0011](docs/adr/0011-cd-and-observability.md)).
 - Метрики: `compose.observability.yaml` — Node Exporter, cAdvisor; дашборди «LogHub — огляд сервісів» і «LogHub — інфраструктура та RED»; алерти Grafana → Telegram (`python3 scripts/render_alerting.py` створює контакт із `.env`).
-- На ВМ назовні лише `:80` (Caddy): `/grafana/`, `/ingest/…`, `/query/…`; перевірка — `scripts/smoke_test.sh http://<ip>`.
+- На ВМ назовні лише `:80` (Caddy): `/grafana/`, `/ingest/…`, `/query/…`; перевірка — `INGEST_API_KEY=<ключ> scripts/smoke_test.sh http://<ip>`.
+- Ретроспектива НФВ після ЛР5: [docs/nfr-retrospective.md](docs/nfr-retrospective.md).
 
 ## Тести
 
