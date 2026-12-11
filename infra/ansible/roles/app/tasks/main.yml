@@ -1,0 +1,13 @@
+- name: Каталоги застосунку
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: "{{ deploy_user }}"
+    group: "{{ deploy_user }}"
+    mode: "0750"
+  loop:
+    - "{{ app_dir }}"
+    - "{{ app_dir }}/config"
+    - "{{ app_dir }}/rules"
+    - "{{ app_dir }}/deploy"
+    - "{{ app_dir }}/backups"

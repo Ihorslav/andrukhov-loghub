@@ -16,3 +16,14 @@ docs/diagrams/draw_*.py
 docs/diagrams/vp/*.py
 docs/diagrams/vp/*.txt
 *.egg-info/
+
+# Terraform: стан містить IP, шляхи до ключів і може містити секрети — ніколи не комітиться (ADR-0010)
+infra/terraform/.terraform/
+infra/terraform/*.tfstate
+infra/terraform/*.tfstate.*
+infra/terraform/terraform.tfvars
+infra/terraform/.generated/
+crash.log
+# Ansible: інвентар генерує Terraform; колекції ставляться з requirements.yml
+infra/ansible/inventory.ini
+infra/ansible/.collections/

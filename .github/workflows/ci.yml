@@ -92,10 +92,34 @@ jobs:
           ignore-unfixed: true
           exit-code: "1"
 
+  iac:
+    name: IaC (terraform fmt/validate, ansible-lint)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: hashicorp/setup-terraform@v3
+      - name: terraform fmt / validate
+        working-directory: infra/terraform
+        run: |
+          terraform fmt -check -recursive
+          terraform init -backend=false -input=false
+          terraform validate
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: ansible-lint (профіль production)
+        working-directory: infra/ansible
+        run: |
+          pip install ansible-core ansible-lint
+          ansible-galaxy collection install -r requirements.yml
+          ansible-playbook --syntax-check -i inventory.example.ini site.yml
+          ansible-lint site.yml
+
   # ------------------------------------------------------------------ Build once: образ збирається один раз і далі лише перетеговується
   build:
     name: Build + scan + push (${{ matrix.image }})
-    needs: [lint, test, sca]
+    needs: [lint, test, sca, iac]
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:

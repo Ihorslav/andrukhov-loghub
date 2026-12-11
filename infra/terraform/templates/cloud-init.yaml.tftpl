@@ -1,0 +1,25 @@
+#cloud-config
+# Згенеровано Terraform (infra/terraform/templates/cloud-init.yaml.tftpl)
+users:
+  - default
+  - name: ${admin_user}
+    groups: [sudo]
+    shell: /bin/bash
+    sudo: "ALL=(ALL) NOPASSWD:ALL"
+    lock_passwd: true
+    ssh_authorized_keys:
+      - ${ssh_public_key}
+
+ssh_pwauth: false
+disable_root: true
+
+package_update: true
+packages: [ufw, python3]
+
+runcmd:
+  - ufw default deny incoming
+  - ufw default allow outgoing
+%{ for p in allowed_ports ~}
+  - ufw allow ${p}/tcp
+%{ endfor ~}
+  - ufw --force enable

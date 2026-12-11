@@ -1,0 +1,25 @@
+- name: Оновити індекс пакетів (не частіше ніж раз на годину)
+  ansible.builtin.apt:
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Оновити встановлені пакети
+  ansible.builtin.apt:
+    upgrade: safe
+
+- name: Базові пакети
+  ansible.builtin.apt:
+    name: [ca-certificates, curl, gnupg, unattended-upgrades, python3-docker]
+    state: present
+
+- name: Автоматичні оновлення безпеки
+  ansible.builtin.copy:
+    dest: /etc/apt/apt.conf.d/20auto-upgrades
+    content: |
+      APT::Periodic::Update-Package-Lists "1";
+      APT::Periodic::Unattended-Upgrade "1";
+    mode: "0644"
+
+- name: Часовий пояс
+  community.general.timezone:
+    name: "{{ timezone }}"

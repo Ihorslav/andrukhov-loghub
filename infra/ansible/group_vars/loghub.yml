@@ -1,0 +1,19 @@
+# Змінні для групи loghub (секретів тут немає: .env з секретами доставляє CD-конвеєр, ЛР5)
+deploy_user: deploy
+app_dir: /opt/loghub
+timezone: Europe/Kyiv
+
+firewall_allowed_tcp_ports: [22, 80, 443]   # збігається з var.allowed_tcp_ports у Terraform
+
+docker_packages:
+  - docker-ce
+  - docker-ce-cli
+  - containerd.io
+  - docker-buildx-plugin
+  - docker-compose-plugin
+
+# Ротація логів контейнерів на рівні демона (NFR-11: диск ВМ не переповнюється)
+docker_daemon_config:
+  log-driver: json-file
+  log-opts: {max-size: "10m", max-file: "3"}
+  live-restore: true

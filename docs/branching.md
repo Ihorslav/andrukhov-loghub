@@ -18,7 +18,7 @@ main ──●────────●───────────●─
 | Правило | Значення |
 |---|---|
 | Require a pull request before merging | так, 1 approval; dismiss stale approvals при нових комітах |
-| Require status checks to pass | `Lint (ruff, hadolint, compose, правила)`, `Unit / component tests`, `SCA + secrets (Trivy fs)`, `Build + scan + push (platform)`, `Build + scan + push (demo)`, `Integration (docker compose)` |
+| Require status checks to pass | `Lint (ruff, hadolint, compose, правила)`, `Unit / component tests`, `SCA + secrets (Trivy fs)`, `IaC (terraform fmt/validate, ansible-lint)`, `Build + scan + push (platform)`, `Build + scan + push (demo)`, `Integration (docker compose)` |
 | Require branches to be up to date before merging | так |
 | Block force pushes / deletions | так |
 | Do not allow bypassing the above settings | так (включно з адміністраторами) |
