@@ -3,13 +3,13 @@
 ```
 main ──●────────●───────────●──────── (завжди готова до розгортання; кожен коміт → образ sha-<commit> у GHCR)
         \      / \         /
-         ●──●─●   ●──✗──●─●            feature/* — години/день; PR + CI + 1 approve
+         ●──●─●   ●──✗──●─●            feature/* — години/день; PR + CI (+ approve у команді)
           PR #1     PR #2 (CI червоний → злиття заблоковано, виправлення → зелений)
 ```
 
 1. Створити гілку від актуальної `main`: `git switch -c feature/<коротка-назва>`.
 2. Невеликі коміти, `git push -u origin feature/<…>`, відкрити pull request у `main`.
-3. CI (`.github/workflows/ci.yml`) запускається автоматично; рев'ю — щонайменше одне схвалення.
+3. CI (`.github/workflows/ci.yml`) запускається автоматично; рев'ю — щонайменше одне схвалення в командній роботі; у навчальному проєкті з одним розробником GitHub не дозволяє схвалити власний PR, тому кількість схвалень — 0, а злиття блокують лише обов'язкові перевірки CI.
 4. Злиття (squash) лише з зеленими перевірками; гілка видаляється після злиття.
 5. Реліз з номером версії — тег `vX.Y.Z` на коміті в `main`.
 
@@ -17,7 +17,7 @@ main ──●────────●───────────●─
 
 | Правило | Значення |
 |---|---|
-| Require a pull request before merging | так, 1 approval; dismiss stale approvals при нових комітах |
+| Require a pull request before merging | так (PR обов'язковий); approvals: 0 — один розробник, у команді 1 + dismiss stale approvals |
 | Require status checks to pass | `Lint (ruff, hadolint, compose, правила)`, `Unit / component tests`, `SCA + secrets (Trivy fs)`, `Build + scan + push (platform)`, `Build + scan + push (demo)`, `Integration (docker compose)` |
 | Require branches to be up to date before merging | так |
 | Block force pushes / deletions | так |
