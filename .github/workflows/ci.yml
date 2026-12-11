@@ -43,12 +43,14 @@ jobs:
         run: |
           ruff check src tests demo scripts
           ruff format --check src tests demo scripts
-      - name: Лінтер Dockerfile (hadolint)
-        uses: hadolint/hadolint-action@v3.1.0
-        with:
-          recursive: true
-          dockerfile: "Dockerfile"
-          failure-threshold: warning
+      # Та сама версія, що й локально: hadolint-action@v3.1.0 містить hadolint 2.12, який не знає
+      # RUN --mount=type=cache і FROM ${ARG} (хибні DL3042/DL3006)
+      - name: Лінтер Dockerfile (hadolint 2.16)
+        run: |
+          for f in Dockerfile demo/Dockerfile; do
+            echo "== $f"
+            docker run --rm -i hadolint/hadolint:v2.16.1 hadolint --failure-threshold warning - < "$f"
+          done
       - name: Валідація конфігурації Docker Compose
         run: cp .env.example .env && docker compose config --quiet
       - name: Валідація правил сповіщень (YAML)
