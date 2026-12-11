@@ -1,4 +1,5 @@
 """Буферизація записів у пакети (Pure Fabrication)."""
+
 from __future__ import annotations
 
 import time
@@ -41,7 +42,8 @@ class BatchBuffer:
 
     def ready(self) -> bool:
         return len(self._items) >= self.max_size or (
-            bool(self._items) and self._clock() - self._since >= self.flush_interval)
+            bool(self._items) and self._clock() - self._since >= self.flush_interval
+        )
 
     def drain(self) -> list[LogRecord]:
         items, self._items = self._items, []

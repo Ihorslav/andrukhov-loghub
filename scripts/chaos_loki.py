@@ -4,6 +4,7 @@
 на --stop-at секунді контейнер Loki зупиняється на --down секунд. Після відновлення кількість
 знайдених записів порівнюється з кількістю надісланих.
 """
+
 import argparse
 import subprocess
 import time
@@ -17,8 +18,12 @@ VIEWER = {"Authorization": "Bearer viewer-demo-token"}
 
 def count(query_url, run):
     try:
-        r = httpx.get(f"{query_url}/api/v1/search", headers=VIEWER, timeout=30,
-                      params={"service": "chaos", "text": run, "limit": 1000})
+        r = httpx.get(
+            f"{query_url}/api/v1/search",
+            headers=VIEWER,
+            timeout=30,
+            params={"service": "chaos", "text": run, "limit": 1000},
+        )
     except httpx.HTTPError:
         return -1
     return r.json()["count"] if r.status_code == 200 else -1

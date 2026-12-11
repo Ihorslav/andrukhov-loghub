@@ -1,4 +1,5 @@
 """TC-E2E: інтеграційні тести на запущеній платформі (docker compose up). Запуск: pytest -m integration"""
+
 import os
 import subprocess
 import time
@@ -31,8 +32,10 @@ def trace(tid):
 
 def test_end_to_end_ingest_mask_search():
     tid = uuid.uuid4().hex
-    batch = [{"service": "e2e", "level": "error", "trace_id": tid, "msg": "card 4111 1111 1111 1111, x@y.com"},
-             {"service": "e2e", "level": "info", "trace_id": tid, "msg": "second"}]
+    batch = [
+        {"service": "e2e", "level": "error", "trace_id": tid, "msg": "card 4111 1111 1111 1111, x@y.com"},
+        {"service": "e2e", "level": "info", "trace_id": tid, "msg": "second"},
+    ]
     t0 = time.monotonic()
     r = httpx.post(f"{INGEST}/api/v1/logs", json=batch, headers=KEY, timeout=10)
     assert r.status_code == 202 and r.json()["accepted"] == 2
@@ -71,6 +74,11 @@ def test_security_controls():
 
 def test_alert_service_loaded_rules():
     code = "import urllib.request;print(urllib.request.urlopen('http://127.0.0.1:8082/api/v1/rules').read().decode())"
-    out = subprocess.run(["docker", "compose", "exec", "-T", "alert-service", "python", "-c", code],  # noqa: S603, S607
-                         capture_output=True, text=True, timeout=30, check=True)
+    out = subprocess.run(
+        ["docker", "compose", "exec", "-T", "alert-service", "python", "-c", code],  # noqa: S603, S607
+        capture_output=True,
+        text=True,
+        timeout=30,
+        check=True,
+    )
     assert "payment-gateway-timeouts" in out.stdout

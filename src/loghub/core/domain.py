@@ -1,4 +1,5 @@
 """Предметна область: нормалізований запис журналу (модель логів OpenTelemetry)."""
+
 from __future__ import annotations
 
 import json
@@ -9,8 +10,16 @@ from enum import IntEnum
 from typing import Any
 
 _ALIASES = {
-    "warning": "WARN", "err": "ERROR", "error": "ERROR", "critical": "FATAL", "crit": "FATAL",
-    "fatal": "FATAL", "panic": "FATAL", "notice": "INFO", "information": "INFO", "dbg": "DEBUG",
+    "warning": "WARN",
+    "err": "ERROR",
+    "error": "ERROR",
+    "critical": "FATAL",
+    "crit": "FATAL",
+    "fatal": "FATAL",
+    "panic": "FATAL",
+    "notice": "INFO",
+    "information": "INFO",
+    "dbg": "DEBUG",
 }
 
 

@@ -1,4 +1,5 @@
 """Конвеєр приймання (Pipes and Filters): розбір → нормалізація → маскування → буфер."""
+
 from __future__ import annotations
 
 import asyncio
@@ -23,8 +24,7 @@ class Result:
 
 
 class IngestPipeline:
-    def __init__(self, registry: ParserRegistry, masker: Masker, buffer: BatchBuffer,
-                 storage: StorageGateway) -> None:
+    def __init__(self, registry: ParserRegistry, masker: Masker, buffer: BatchBuffer, storage: StorageGateway) -> None:
         self.registry = registry
         self.masker = masker
         self.buffer = buffer

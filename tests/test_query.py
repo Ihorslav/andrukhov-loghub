@@ -1,4 +1,5 @@
 """TC-Q: побудова LogQL, RBAC і пошук (UC-03, UC-04, NFR-01, NFR-03)."""
+
 import json
 
 import httpx
@@ -12,29 +13,48 @@ from loghub.query.logql import QueryError, SearchFilter, build_query
 
 def test_build_query_variants():
     assert build_query(SearchFilter()) == '{service=~".+"}'
-    assert build_query(SearchFilter(service="payment", level="warn", text="timeout")) == \
-        '{service="payment",level=~"warn|error|fatal"} |= "timeout"'
-    assert build_query(SearchFilter(trace_id="4bf92f3577b34da6")) == \
-        '{service=~".+"} |= "4bf92f3577b34da6" | json | trace_id="4bf92f3577b34da6"'
+    assert (
+        build_query(SearchFilter(service="payment", level="warn", text="timeout"))
+        == '{service="payment",level=~"warn|error|fatal"} |= "timeout"'
+    )
+    assert (
+        build_query(SearchFilter(trace_id="4bf92f3577b34da6"))
+        == '{service=~".+"} |= "4bf92f3577b34da6" | json | trace_id="4bf92f3577b34da6"'
+    )
 
 
 def test_text_is_escaped():
     assert build_query(SearchFilter(text='a" } or {x="')) == '{service=~".+"} |= "a\\" } or {x=\\""'
 
 
-@pytest.mark.parametrize("f", [SearchFilter(service='x"}'), SearchFilter(level="loud"),
-                               SearchFilter(trace_id="bad id!"), SearchFilter(text="x" * 201)])
+@pytest.mark.parametrize(
+    "f",
+    [
+        SearchFilter(service='x"}'),
+        SearchFilter(level="loud"),
+        SearchFilter(trace_id="bad id!"),
+        SearchFilter(text="x" * 201),
+    ],
+)
 def test_injection_and_invalid_rejected(f):
     with pytest.raises(QueryError):
         build_query(f)
 
 
-LOKI_RESULT = {"data": {"result": [
-    {"stream": {"service": "order", "level": "info"},
-     "values": [["1000", json.dumps({"msg": "order created", "trace_id": "t1t1t1t1t1"})]]},
-    {"stream": {"service": "payment", "level": "error"},
-     "values": [["3000", json.dumps({"msg": "timeout", "trace_id": "t1t1t1t1t1"})], ["2000", "plain line"]]},
-]}}
+LOKI_RESULT = {
+    "data": {
+        "result": [
+            {
+                "stream": {"service": "order", "level": "info"},
+                "values": [["1000", json.dumps({"msg": "order created", "trace_id": "t1t1t1t1t1"})]],
+            },
+            {
+                "stream": {"service": "payment", "level": "error"},
+                "values": [["3000", json.dumps({"msg": "timeout", "trace_id": "t1t1t1t1t1"})], ["2000", "plain line"]],
+            },
+        ]
+    }
+}
 
 
 @pytest.fixture

@@ -1,4 +1,5 @@
 """Метрики самої платформи (Prometheus) та журналювання сервісів у JSON."""
+
 from __future__ import annotations
 
 import json
@@ -12,8 +13,15 @@ from prometheus_client import CONTENT_TYPE_LATEST, CollectorRegistry, generate_l
 
 class JsonFormatter(logging.Formatter):
     def format(self, record: logging.LogRecord) -> str:
-        return json.dumps({"ts": datetime.now(UTC).isoformat(), "level": record.levelname,
-                           "logger": record.name, "msg": record.getMessage()}, ensure_ascii=False)
+        return json.dumps(
+            {
+                "ts": datetime.now(UTC).isoformat(),
+                "level": record.levelname,
+                "logger": record.name,
+                "msg": record.getMessage(),
+            },
+            ensure_ascii=False,
+        )
 
 
 def setup_logging(level: str = "INFO") -> None:
@@ -41,4 +49,5 @@ def add_health_and_metrics(app: FastAPI, registry: CollectorRegistry, ready=lamb
 
 def _is_coro(fn) -> bool:
     import inspect
+
     return inspect.iscoroutinefunction(fn)

@@ -1,4 +1,5 @@
 """Періодичне оцінювання правил (UC-06, UC-07)."""
+
 from __future__ import annotations
 
 import json
@@ -30,8 +31,14 @@ def loki_counter(base_url: str, client: httpx.AsyncClient | None = None) -> Coun
 
 
 class AlertEvaluator:
-    def __init__(self, rules: list[AlertRule], counter: Counter, notifiers: list[Notifier],
-                 state_file: str | Path | None = None, clock=lambda: datetime.now(UTC)) -> None:
+    def __init__(
+        self,
+        rules: list[AlertRule],
+        counter: Counter,
+        notifiers: list[Notifier],
+        state_file: str | Path | None = None,
+        clock=lambda: datetime.now(UTC),
+    ) -> None:
         self.counter = counter
         self.notifiers = {n.kind: n for n in notifiers}
         self.state_file = Path(state_file) if state_file else None

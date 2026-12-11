@@ -1,4 +1,5 @@
 """TC-S: буферизація, формат Loki Push API, спул і повтори (NFR-04)."""
+
 import json
 from datetime import UTC, datetime, timedelta
 
@@ -50,8 +51,9 @@ def transport(statuses, seen):
 @pytest.mark.anyio
 async def test_loki_writer_retries_then_succeeds(tmp_path):
     seen = []
-    w = LokiWriter("http://loki:3100", tmp_path, httpx.AsyncClient(transport=transport([503, "error", 204], seen)),
-                   backoff=0)
+    w = LokiWriter(
+        "http://loki:3100", tmp_path, httpx.AsyncClient(transport=transport([503, "error", 204], seen)), backoff=0
+    )
     await w.push(to_streams([rec(1)]))
     assert len(seen) == 3 and w.spooled() == 0
 
@@ -59,8 +61,9 @@ async def test_loki_writer_retries_then_succeeds(tmp_path):
 @pytest.mark.anyio
 async def test_loki_down_spools_and_replays_without_loss(tmp_path):
     seen = []
-    w = LokiWriter("http://loki:3100", tmp_path, httpx.AsyncClient(transport=transport([503] * 7, seen)),
-                   retries=3, backoff=0)
+    w = LokiWriter(
+        "http://loki:3100", tmp_path, httpx.AsyncClient(transport=transport([503] * 7, seen)), retries=3, backoff=0
+    )
     await w.push(to_streams([rec(1)]))
     await w.push(to_streams([rec(2)]))
     assert w.spooled() == 2

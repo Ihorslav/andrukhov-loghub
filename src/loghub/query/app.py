@@ -1,4 +1,5 @@
 """query-service: пошук (UC-03) і перегляд запиту за trace_id (UC-04) з RBAC (NFR-01)."""
+
 from __future__ import annotations
 
 import json
@@ -42,8 +43,13 @@ class LokiClient:
         self.client = client or httpx.AsyncClient(timeout=30)
 
     async def query_range(self, query: str, start: datetime, end: datetime, limit: int) -> list[dict]:
-        params = {"query": query, "start": str(int(start.timestamp() * 1e9)),
-                  "end": str(int(end.timestamp() * 1e9)), "limit": str(limit), "direction": "backward"}
+        params = {
+            "query": query,
+            "start": str(int(start.timestamp() * 1e9)),
+            "end": str(int(end.timestamp() * 1e9)),
+            "limit": str(limit),
+            "direction": "backward",
+        }
         resp = await self.client.get(self.base + "/loki/api/v1/query_range", params=params)
         if resp.status_code != 200:
             raise HTTPException(status.HTTP_502_BAD_GATEWAY, f"Loki: {resp.text[:200]}")
@@ -77,14 +83,16 @@ def create_app(users: list[User], loki: LokiClient) -> FastAPI:
         for u in users:
             if secret_matches(token, u.token_sha256):
                 return u
-        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "потрібна автентифікація",
-                            headers={"WWW-Authenticate": "Bearer"})
+        raise HTTPException(
+            status.HTTP_401_UNAUTHORIZED, "потрібна автентифікація", headers={"WWW-Authenticate": "Bearer"}
+        )
 
     def require(role: Role):
         def dep(user: User = Depends(current_user)) -> User:
             if user.role < role:
                 raise HTTPException(status.HTTP_403_FORBIDDEN, "недостатньо прав")
             return user
+
         return dep
 
     async def run(endpoint: str, f: SearchFilter, start: datetime, end: datetime, limit: int) -> dict:
@@ -103,17 +111,25 @@ def create_app(users: list[User], loki: LokiClient) -> FastAPI:
         return {"query": q, "count": len(items), "items": items}
 
     @app.get("/api/v1/search", summary="Пошук записів за фільтрами")
-    async def search(service: str | None = None, env_: str | None = Query(None, alias="env"),
-                     level: str | None = None, text: str | None = None, trace_id: str | None = None,
-                     start: datetime | None = None, end: datetime | None = None,
-                     limit: int = Query(100, ge=1, le=1000), _: User = Depends(require(Role.VIEWER))) -> dict:
+    async def search(
+        service: str | None = None,
+        env_: str | None = Query(None, alias="env"),
+        level: str | None = None,
+        text: str | None = None,
+        trace_id: str | None = None,
+        start: datetime | None = None,
+        end: datetime | None = None,
+        limit: int = Query(100, ge=1, le=1000),
+        _: User = Depends(require(Role.VIEWER)),
+    ) -> dict:
         end = end or datetime.now(UTC)
         start = start or end - timedelta(hours=1)
         return await run("search", SearchFilter(service, env_, level, text, trace_id), start, end, limit)
 
     @app.get("/api/v1/traces/{trace_id}", summary="Усі записи одного запиту за trace_id")
-    async def trace(trace_id: str, hours: int = Query(24, ge=1, le=720),
-                    _: User = Depends(require(Role.VIEWER))) -> dict:
+    async def trace(
+        trace_id: str, hours: int = Query(24, ge=1, le=720), _: User = Depends(require(Role.VIEWER))
+    ) -> dict:
         end = datetime.now(UTC)
         res = await run("trace", SearchFilter(trace_id=trace_id), end - timedelta(hours=hours), end, 1000)
         res["items"].sort(key=lambda r: r["_ns"])  # хронологічно: шлях запиту між сервісами
@@ -125,5 +141,6 @@ def create_app(users: list[User], loki: LokiClient) -> FastAPI:
 
 def main() -> FastAPI:
     setup_logging(env("LOG_LEVEL", "INFO"))
-    return create_app(load_users(env("USERS_FILE", "/etc/loghub/users.yaml")),
-                      LokiClient(env("LOKI_URL", "http://loki:3100")))
+    return create_app(
+        load_users(env("USERS_FILE", "/etc/loghub/users.yaml")), LokiClient(env("LOKI_URL", "http://loki:3100"))
+    )

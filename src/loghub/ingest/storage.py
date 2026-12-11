@@ -1,4 +1,5 @@
 """Шлюз до сховища. Шаблони Adapter + Protected Variations: StorageGateway / LokiWriter."""
+
 from __future__ import annotations
 
 import asyncio
@@ -60,8 +61,15 @@ class MemoryStorage:
 class LokiWriter:
     """Адаптер до Loki Push API зі спулом на диску та повторними спробами (NFR-04)."""
 
-    def __init__(self, base_url: str, spool_dir: str | Path, client: httpx.AsyncClient | None = None,
-                 retries: int = 3, backoff: float = 0.5, tenant: str | None = None) -> None:
+    def __init__(
+        self,
+        base_url: str,
+        spool_dir: str | Path,
+        client: httpx.AsyncClient | None = None,
+        retries: int = 3,
+        backoff: float = 0.5,
+        tenant: str | None = None,
+    ) -> None:
         self.url = base_url.rstrip("/") + "/loki/api/v1/push"
         self.spool = Path(spool_dir)
         self.spool.mkdir(parents=True, exist_ok=True)

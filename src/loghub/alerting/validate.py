@@ -1,4 +1,5 @@
 """CLI для CI: python -m loghub.alerting.validate rules/"""
+
 import sys
 
 from pydantic import ValidationError

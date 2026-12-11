@@ -1,4 +1,5 @@
 """ingest-service: POST /api/v1/logs (UC-01, UC-02)."""
+
 from __future__ import annotations
 
 import asyncio
@@ -50,11 +51,17 @@ def load_sources(path: str) -> list[Source]:
     return sources
 
 
-def create_app(sources: list[Source], storage: StorageGateway, buffer: BatchBuffer | None = None,
-               registry: ParserRegistry | None = None, flush_period: float = 1.0) -> FastAPI:
+def create_app(
+    sources: list[Source],
+    storage: StorageGateway,
+    buffer: BatchBuffer | None = None,
+    registry: ParserRegistry | None = None,
+    flush_period: float = 1.0,
+) -> FastAPI:
     metrics = CollectorRegistry()
-    m_records = Counter("loghub_ingest_records_total", "Прийняті/відхилені записи", ["source", "result"],
-                        registry=metrics)
+    m_records = Counter(
+        "loghub_ingest_records_total", "Прийняті/відхилені записи", ["source", "result"], registry=metrics
+    )
     m_latency = Histogram("loghub_ingest_request_seconds", "Тривалість обробки запиту", registry=metrics)
     m_buffer = Gauge("loghub_ingest_buffer_size", "Записів у буфері", registry=metrics)
     m_spool = Gauge("loghub_ingest_spool_batches", "Пакетів у спулі", registry=metrics)
@@ -91,8 +98,12 @@ def create_app(sources: list[Source], storage: StorageGateway, buffer: BatchBuff
                 return s
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "невірний API-ключ")
 
-    @app.post("/api/v1/logs", response_model=Ack, status_code=status.HTTP_202_ACCEPTED,
-              summary="Прийняти пакет записів журналу")
+    @app.post(
+        "/api/v1/logs",
+        response_model=Ack,
+        status_code=status.HTTP_202_ACCEPTED,
+        summary="Прийняти пакет записів журналу",
+    )
     async def post_logs(request: Request, x_api_key: str | None = Header(default=None)) -> Ack:
         started = time.perf_counter()
         source = authenticate(x_api_key)
@@ -111,8 +122,11 @@ def create_app(sources: list[Source], storage: StorageGateway, buffer: BatchBuff
         if len(items) > MAX_RECORDS:
             raise HTTPException(413, f"більше {MAX_RECORDS} записів")
         if len(pipeline.buffer) >= MAX_BUFFERED:
-            raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "буфер переповнений, повторіть пізніше",
-                                headers={"Retry-After": "5"})
+            raise HTTPException(
+                status.HTTP_503_SERVICE_UNAVAILABLE,
+                "буфер переповнений, повторіть пізніше",
+                headers={"Retry-After": "5"},
+            )
         records, res = pipeline.process(items, source.format, {"env": source.environment})
         await pipeline.submit(records)
         m_records.labels(source.name, "accepted").inc(res.accepted)

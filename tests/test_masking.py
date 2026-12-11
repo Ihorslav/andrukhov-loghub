@@ -1,4 +1,5 @@
 """TC-M: маскування персональних даних (NFR-02)."""
+
 from datetime import UTC, datetime
 
 import pytest
@@ -7,15 +8,18 @@ from loghub.core.domain import LogRecord
 from loghub.core.masking import Masker, luhn_ok
 
 
-@pytest.mark.parametrize("text,expected", [
-    ("клієнт ivan.petrenko@example.com", "клієнт [EMAIL]"),
-    ("тел. +380 67 123 45 67", "тел. [PHONE]"),
-    ("тел. 0671234567", "тел. [PHONE]"),
-    ("тел. (067) 123-45-67", "тел. [PHONE]"),
-    ("картка 4111 1111 1111 1111", "картка [CARD]"),
-    ("картка 5500-0000-0000-0004", "картка [CARD]"),
-    ("рахунок UA213223130000026007233566001", "рахунок [IBAN]"),
-])
+@pytest.mark.parametrize(
+    "text,expected",
+    [
+        ("клієнт ivan.petrenko@example.com", "клієнт [EMAIL]"),
+        ("тел. +380 67 123 45 67", "тел. [PHONE]"),
+        ("тел. 0671234567", "тел. [PHONE]"),
+        ("тел. (067) 123-45-67", "тел. [PHONE]"),
+        ("картка 4111 1111 1111 1111", "картка [CARD]"),
+        ("картка 5500-0000-0000-0004", "картка [CARD]"),
+        ("рахунок UA213223130000026007233566001", "рахунок [IBAN]"),
+    ],
+)
 def test_masks_pii(text, expected):
     assert Masker().mask_text(text) == expected
 
@@ -31,11 +35,18 @@ def test_luhn():
 
 def test_masks_attributes_and_secrets_recursively():
     m = Masker()
-    r = LogRecord(datetime.now(UTC), "user a@b.ua", attributes={
-        "password": "p@ss", "headers": {"Authorization": "Bearer x"}, "emails": ["c@d.com"], "n": 5})
+    r = LogRecord(
+        datetime.now(UTC),
+        "user a@b.ua",
+        attributes={"password": "p@ss", "headers": {"Authorization": "Bearer x"}, "emails": ["c@d.com"], "n": 5},
+    )
     out = m.apply(r)
     assert out.body == "user [EMAIL]"
-    assert out.attributes == {"password": "[REDACTED]", "headers": {"Authorization": "[REDACTED]"},
-                              "emails": ["[EMAIL]"], "n": 5}
+    assert out.attributes == {
+        "password": "[REDACTED]",
+        "headers": {"Authorization": "[REDACTED]"},
+        "emails": ["[EMAIL]"],
+        "n": 5,
+    }
     assert r.body == "user a@b.ua"  # вихідний запис не змінюється
     assert m.stats["email"] == 2
