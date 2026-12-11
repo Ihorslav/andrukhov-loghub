@@ -139,6 +139,11 @@ jobs:
       - uses: actions/checkout@v7
       - name: Ім'я образу в нижньому регістрі
         run: echo "IMAGE=${IMAGE_PREFIX,,}/${{ matrix.image }}" >> "$GITHUB_ENV"
+      - name: QEMU для збирання arm64 (ВМ loghub-vm — ARM64)
+        if: github.event_name != 'pull_request'
+        uses: docker/setup-qemu-action@v3
+        with:
+          platforms: arm64
       - uses: docker/setup-buildx-action@v3
       - name: Теги й мітки OCI
         id: meta
@@ -183,12 +188,18 @@ jobs:
         with:
           context: ${{ matrix.context }}
           push: true
+          # мультиархітектурний маніфест: amd64 (хмара, CI) + arm64 (ВМ Multipass на Apple Silicon);
+          # amd64-шари беруться з кешу — той самий вміст, що й просканований Trivy
+          platforms: linux/amd64,linux/arm64
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           build-args: |
             VERSION=${{ steps.meta.outputs.version }}
             VCS_REF=${{ github.sha }}
-          cache-from: type=gha,scope=${{ matrix.image }}   # усі шари вже в кеші: той самий вміст, що й просканований
+          cache-from: |
+            type=gha,scope=${{ matrix.image }}
+            type=gha,scope=${{ matrix.image }}-arm64
+          cache-to: type=gha,mode=max,scope=${{ matrix.image }}-arm64
       - name: Підсумок
         if: github.event_name != 'pull_request'
         run: |
