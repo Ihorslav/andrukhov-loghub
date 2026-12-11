@@ -1,0 +1,53 @@
+@startuml
+title <size:24>Container View: LogHub</size>\n<size:24>Рівень 2: контейнери системи LogHub</size>
+
+set separator none
+left to right direction
+
+<style>
+  root {
+    BackgroundColor: #ffffff
+    FontColor: #444444
+  }
+</style>
+
+!include <C4/C4>
+!include <C4/C4_Context>
+!include <C4/C4_Container>
+
+Person(Розробник, "Розробник", $descr="Шукає записи за сервісом, рівнем і trace_id, переглядає дашборди.", $tags="", $link="")
+Person(ЧерговийінженерSRE, "Черговий інженер (SRE)", $descr="Отримує сповіщення, розслідує інциденти, веде правила сповіщень як код.", $tags="", $link="")
+System(Розподіленізастосунки, "Розподілені застосунки", $descr="Контейнеризовані сервіси (order, payment, auth), що пишуть структуровані логи у stdout.", $tags="", $link="")
+System(TelegramBotAPI, "Telegram Bot API", $descr="Канал доставки сповіщень.", $tags="", $link="")
+System(SMTPсервер, "SMTP-сервер", $descr="Резервний канал доставки сповіщень e-mail.", $tags="", $link="")
+
+System_Boundary("LogHub_boundary", "LogHub", $tags="") {
+  Container(LogHub.ingestservice, "ingest-service", $techn="Python 3.12, FastAPI", $descr="Перевіряє API-ключ, розбирає, нормалізує (OTel), маскує ПД, буферизує, пише в Loki; спул при збоях.", $tags="", $link="")
+  Container(LogHub.queryservice, "query-service", $techn="Python 3.12, FastAPI", $descr="REST API пошуку й перегляду trace, RBAC, будує LogQL з екрануванням.", $tags="", $link="")
+  Container(LogHub.alertservice, "alert-service", $techn="Python 3.12, FastAPI", $descr="Обчислює правила сповіщень (YAML у Git), автомат станів, доставляє сповіщення.", $tags="", $link="")
+  ContainerDb(LogHub.Сховищелогів, "Сховище логів", $techn="Grafana Loki 3.4", $descr="Індексує лише мітки service/env/level, вміст — стиснуті чанки; ротація 14 днів.", $tags="", $link="")
+  ContainerDb(LogHub.Prometheus, "Prometheus", $techn="Prometheus 3.2", $descr="Збирає метрики сервісів платформи (/metrics).", $tags="", $link="")
+  Container(LogHub.Grafana, "Grafana", $techn="Grafana 11.5", $descr="Дашборди «LogHub — огляд сервісів», Explore по LogQL.", $tags="", $link="")
+  Container(LogHub.Агентзбору, "Агент збору", $techn="Fluent Bit 3.2", $descr="Читає stdout контейнерів через драйвер fluentd, буферизує на диску, пересилає пакетами.", $tags="", $link="")
+}
+
+Rel(Розподіленізастосунки, LogHub.Агентзбору, "Пише логи у stdout", $techn="Docker fluentd driver, TCP 24224", $tags="", $link="")
+Rel(Розподіленізастосунки, LogHub.ingestservice, "Надсилає логи без агента", $techn="HTTP POST /api/v1/logs, JSON", $tags="", $link="")
+Rel(LogHub.Агентзбору, LogHub.ingestservice, "Пересилає пакети записів", $techn="HTTP POST /api/v1/logs, X-Api-Key", $tags="", $link="")
+Rel(LogHub.ingestservice, LogHub.Сховищелогів, "Записує потоки", $techn="HTTP Push API, ≤ 1 МБ", $tags="", $link="")
+Rel(LogHub.queryservice, LogHub.Сховищелогів, "Виконує запити", $techn="HTTP, LogQL", $tags="", $link="")
+Rel(LogHub.alertservice, LogHub.Сховищелогів, "Обчислює правила кожні 30 с", $techn="HTTP, LogQL", $tags="", $link="")
+Rel(LogHub.Grafana, LogHub.Сховищелогів, "Читає логи для дашбордів", $techn="HTTP, LogQL", $tags="", $link="")
+Rel(LogHub.Grafana, LogHub.Prometheus, "Читає метрики", $techn="HTTP, PromQL", $tags="", $link="")
+Rel(LogHub.Prometheus, LogHub.ingestservice, "Збирає метрики", $techn="HTTP GET /metrics", $tags="", $link="")
+Rel(LogHub.Prometheus, LogHub.queryservice, "Збирає метрики", $techn="HTTP GET /metrics", $tags="", $link="")
+Rel(LogHub.Prometheus, LogHub.alertservice, "Збирає метрики", $techn="HTTP GET /metrics", $tags="", $link="")
+Rel(LogHub.alertservice, TelegramBotAPI, "Доставляє сповіщення", $techn="HTTPS", $tags="", $link="")
+Rel(LogHub.alertservice, SMTPсервер, "Доставляє сповіщення", $techn="SMTP/TLS", $tags="", $link="")
+Rel(Розробник, LogHub.queryservice, "Пошук, перегляд trace", $techn="HTTPS, REST, Bearer", $tags="", $link="")
+Rel(Розробник, LogHub.Grafana, "Дашборди", $techn="HTTPS", $tags="", $link="")
+Rel(ЧерговийінженерSRE, LogHub.Grafana, "Дашборди, Explore", $techn="HTTPS", $tags="", $link="")
+
+SHOW_LEGEND(true)
+hide stereotypes
+@enduml

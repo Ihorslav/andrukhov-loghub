@@ -1,0 +1,54 @@
+graph LR
+  linkStyle default fill:#ffffff
+
+  subgraph diagram ["Container View: LogHub"]
+    style diagram fill:#ffffff,stroke:#ffffff
+
+    1["<div style='font-weight: bold'>Розробник</div><div style='font-size: 70%; margin-top: 0px'>[Person]</div><div style='font-size: 80%; margin-top:10px'>Шукає записи за сервісом,<br />рівнем і trace_id, переглядає<br />дашборди.</div>"]
+    style 1 fill:#1f4e78,stroke:#153654,color:#ffffff
+    2["<div style='font-weight: bold'>Черговий інженер (SRE)</div><div style='font-size: 70%; margin-top: 0px'>[Person]</div><div style='font-size: 80%; margin-top:10px'>Отримує сповіщення, розслідує<br />інциденти, веде правила<br />сповіщень як код.</div>"]
+    style 2 fill:#1f4e78,stroke:#153654,color:#ffffff
+    4["<div style='font-weight: bold'>Розподілені застосунки</div><div style='font-size: 70%; margin-top: 0px'>[Software System]</div><div style='font-size: 80%; margin-top:10px'>Контейнеризовані сервіси<br />(order, payment, auth), що<br />пишуть структуровані логи у<br />stdout.</div>"]
+    style 4 fill:#8c8c8c,stroke:#626262,color:#ffffff
+    5["<div style='font-weight: bold'>Telegram Bot API</div><div style='font-size: 70%; margin-top: 0px'>[Software System]</div><div style='font-size: 80%; margin-top:10px'>Канал доставки сповіщень.</div>"]
+    style 5 fill:#8c8c8c,stroke:#626262,color:#ffffff
+    6["<div style='font-weight: bold'>SMTP-сервер</div><div style='font-size: 70%; margin-top: 0px'>[Software System]</div><div style='font-size: 80%; margin-top:10px'>Резервний канал доставки<br />сповіщень e-mail.</div>"]
+    style 6 fill:#8c8c8c,stroke:#626262,color:#ffffff
+
+    subgraph 8 ["LogHub"]
+      style 8 fill:#ffffff,stroke:#20517f,color:#20517f
+
+      10["<div style='font-weight: bold'>ingest-service</div><div style='font-size: 70%; margin-top: 0px'>[Container: Python 3.12, FastAPI]</div><div style='font-size: 80%; margin-top:10px'>Перевіряє API-ключ, розбирає,<br />нормалізує (OTel), маскує ПД,<br />буферизує, пише в Loki; спул<br />при збоях.</div>"]
+      style 10 fill:#5b9bd5,stroke:#3f6c95,color:#ffffff
+      11["<div style='font-weight: bold'>query-service</div><div style='font-size: 70%; margin-top: 0px'>[Container: Python 3.12, FastAPI]</div><div style='font-size: 80%; margin-top:10px'>REST API пошуку й перегляду<br />trace, RBAC, будує LogQL з<br />екрануванням.</div>"]
+      style 11 fill:#5b9bd5,stroke:#3f6c95,color:#ffffff
+      12["<div style='font-weight: bold'>alert-service</div><div style='font-size: 70%; margin-top: 0px'>[Container: Python 3.12, FastAPI]</div><div style='font-size: 80%; margin-top:10px'>Обчислює правила сповіщень<br />(YAML у Git), автомат станів,<br />доставляє сповіщення.</div>"]
+      style 12 fill:#5b9bd5,stroke:#3f6c95,color:#ffffff
+      13[("<div style='font-weight: bold'>Сховище логів</div><div style='font-size: 70%; margin-top: 0px'>[Container: Grafana Loki 3.4]</div><div style='font-size: 80%; margin-top:10px'>Індексує лише мітки<br />service/env/level, вміст —<br />стиснуті чанки; ротація 14<br />днів.</div>")]
+      style 13 fill:#5b9bd5,stroke:#3f6c95,color:#ffffff
+      14[("<div style='font-weight: bold'>Prometheus</div><div style='font-size: 70%; margin-top: 0px'>[Container: Prometheus 3.2]</div><div style='font-size: 80%; margin-top:10px'>Збирає метрики сервісів<br />платформи (/metrics).</div>")]
+      style 14 fill:#5b9bd5,stroke:#3f6c95,color:#ffffff
+      15["<div style='font-weight: bold'>Grafana</div><div style='font-size: 70%; margin-top: 0px'>[Container: Grafana 11.5]</div><div style='font-size: 80%; margin-top:10px'>Дашборди «LogHub — огляд<br />сервісів», Explore по LogQL.</div>"]
+      style 15 fill:#5b9bd5,stroke:#3f6c95,color:#ffffff
+      9["<div style='font-weight: bold'>Агент збору</div><div style='font-size: 70%; margin-top: 0px'>[Container: Fluent Bit 3.2]</div><div style='font-size: 80%; margin-top:10px'>Читає stdout контейнерів<br />через драйвер fluentd,<br />буферизує на диску, пересилає<br />пакетами.</div>"]
+      style 9 fill:#5b9bd5,stroke:#3f6c95,color:#ffffff
+    end
+
+    4-. "<div>Пише логи у stdout</div><div style='font-size: 70%'>[Docker fluentd driver, TCP 24224]</div>" .->9
+    4-. "<div>Надсилає логи без агента</div><div style='font-size: 70%'>[HTTP POST /api/v1/logs, JSON]</div>" .->10
+    9-. "<div>Пересилає пакети записів</div><div style='font-size: 70%'>[HTTP POST /api/v1/logs, X-Api-Key]</div>" .->10
+    10-. "<div>Записує потоки</div><div style='font-size: 70%'>[HTTP Push API, ≤ 1 МБ]</div>" .->13
+    11-. "<div>Виконує запити</div><div style='font-size: 70%'>[HTTP, LogQL]</div>" .->13
+    12-. "<div>Обчислює правила кожні 30 с</div><div style='font-size: 70%'>[HTTP, LogQL]</div>" .->13
+    15-. "<div>Читає логи для дашбордів</div><div style='font-size: 70%'>[HTTP, LogQL]</div>" .->13
+    15-. "<div>Читає метрики</div><div style='font-size: 70%'>[HTTP, PromQL]</div>" .->14
+    14-. "<div>Збирає метрики</div><div style='font-size: 70%'>[HTTP GET /metrics]</div>" .->10
+    14-. "<div>Збирає метрики</div><div style='font-size: 70%'>[HTTP GET /metrics]</div>" .->11
+    14-. "<div>Збирає метрики</div><div style='font-size: 70%'>[HTTP GET /metrics]</div>" .->12
+    12-. "<div>Доставляє сповіщення</div><div style='font-size: 70%'>[HTTPS]</div>" .->5
+    12-. "<div>Доставляє сповіщення</div><div style='font-size: 70%'>[SMTP/TLS]</div>" .->6
+    1-. "<div>Пошук, перегляд trace</div><div style='font-size: 70%'>[HTTPS, REST, Bearer]</div>" .->11
+    1-. "<div>Дашборди</div><div style='font-size: 70%'>[HTTPS]</div>" .->15
+    2-. "<div>Дашборди, Explore</div><div style='font-size: 70%'>[HTTPS]</div>" .->15
+
+  end

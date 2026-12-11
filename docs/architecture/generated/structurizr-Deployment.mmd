@@ -1,0 +1,70 @@
+graph LR
+  linkStyle default fill:#ffffff
+
+  subgraph diagram ["Deployment View: LogHub - Production"]
+    style diagram fill:#ffffff,stroke:#ffffff
+
+    subgraph 39 ["Mac розробника (хост)"]
+      style 39 fill:#ffffff,stroke:#444444,color:#444444
+
+      subgraph 40 ["loghub-vm"]
+        style 40 fill:#ffffff,stroke:#444444,color:#444444
+
+        subgraph 41 ["Docker Engine + Compose plugin"]
+          style 41 fill:#ffffff,stroke:#444444,color:#444444
+
+          subgraph 42 ["app_net"]
+            style 42 fill:#ffffff,stroke:#444444,color:#444444
+
+            43["<div style='font-weight: bold'>Агент збору</div><div style='font-size: 70%; margin-top: 0px'>[Container: Fluent Bit 3.2]</div><div style='font-size: 80%; margin-top:10px'>Читає stdout контейнерів<br />через драйвер fluentd,<br />буферизує на диску, пересилає<br />пакетами.</div>"]
+            style 43 fill:#5b9bd5,stroke:#3f6c95,color:#ffffff
+          end
+
+          subgraph 44 ["app_net + internal_net"]
+            style 44 fill:#ffffff,stroke:#444444,color:#444444
+
+            45["<div style='font-weight: bold'>ingest-service</div><div style='font-size: 70%; margin-top: 0px'>[Container: Python 3.12, FastAPI]</div><div style='font-size: 80%; margin-top:10px'>Перевіряє API-ключ, розбирає,<br />нормалізує (OTel), маскує ПД,<br />буферизує, пише в Loki; спул<br />при збоях.</div>"]
+            style 45 fill:#5b9bd5,stroke:#3f6c95,color:#ffffff
+            47["<div style='font-weight: bold'>query-service</div><div style='font-size: 70%; margin-top: 0px'>[Container: Python 3.12, FastAPI]</div><div style='font-size: 80%; margin-top:10px'>REST API пошуку й перегляду<br />trace, RBAC, будує LogQL з<br />екрануванням.</div>"]
+            style 47 fill:#5b9bd5,stroke:#3f6c95,color:#ffffff
+          end
+
+          subgraph 48 ["internal_net"]
+            style 48 fill:#ffffff,stroke:#444444,color:#444444
+
+            49["<div style='font-weight: bold'>alert-service</div><div style='font-size: 70%; margin-top: 0px'>[Container: Python 3.12, FastAPI]</div><div style='font-size: 80%; margin-top:10px'>Обчислює правила сповіщень<br />(YAML у Git), автомат станів,<br />доставляє сповіщення.</div>"]
+            style 49 fill:#5b9bd5,stroke:#3f6c95,color:#ffffff
+            50[("<div style='font-weight: bold'>Сховище логів</div><div style='font-size: 70%; margin-top: 0px'>[Container: Grafana Loki 3.4]</div><div style='font-size: 80%; margin-top:10px'>Індексує лише мітки<br />service/env/level, вміст —<br />стиснуті чанки; ротація 14<br />днів.</div>")]
+            style 50 fill:#5b9bd5,stroke:#3f6c95,color:#ffffff
+            54[("<div style='font-weight: bold'>Prometheus</div><div style='font-size: 70%; margin-top: 0px'>[Container: Prometheus 3.2]</div><div style='font-size: 80%; margin-top:10px'>Збирає метрики сервісів<br />платформи (/metrics).</div>")]
+            style 54 fill:#5b9bd5,stroke:#3f6c95,color:#ffffff
+            58["<div style='font-weight: bold'>Grafana</div><div style='font-size: 70%; margin-top: 0px'>[Container: Grafana 11.5]</div><div style='font-size: 80%; margin-top:10px'>Дашборди «LogHub — огляд<br />сервісів», Explore по LogQL.</div>"]
+            style 58 fill:#5b9bd5,stroke:#3f6c95,color:#ffffff
+          end
+
+        end
+
+      end
+
+    end
+
+    subgraph 61 ["GitHub"]
+      style 61 fill:#ffffff,stroke:#444444,color:#444444
+
+      62["<div style='font-weight: bold'>GitHub Actions</div><div style='font-size: 70%; margin-top: 0px'>[Infrastructure Node: Runner]</div><div style='font-size: 80%; margin-top:10px'>CI/CD: lint → test → build →<br />Trivy → push → deploy</div>"]
+      style 62 fill:#ffffff,stroke:#444444,color:#444444
+      63["<div style='font-weight: bold'>GHCR</div><div style='font-size: 70%; margin-top: 0px'>[Infrastructure Node: Container Registry]</div><div style='font-size: 80%; margin-top:10px'>Реєстр образів<br />ghcr.io/ihorslav/loghub-*:<sha></div>"]
+      style 63 fill:#ffffff,stroke:#444444,color:#444444
+    end
+
+    43-. "<div>Пересилає пакети записів</div><div style='font-size: 70%'>[HTTP POST /api/v1/logs, X-Api-Key]</div>" .->45
+    45-. "<div>Записує потоки</div><div style='font-size: 70%'>[HTTP Push API, ≤ 1 МБ]</div>" .->50
+    47-. "<div>Виконує запити</div><div style='font-size: 70%'>[HTTP, LogQL]</div>" .->50
+    49-. "<div>Обчислює правила кожні 30 с</div><div style='font-size: 70%'>[HTTP, LogQL]</div>" .->50
+    54-. "<div>Збирає метрики</div><div style='font-size: 70%'>[HTTP GET /metrics]</div>" .->45
+    54-. "<div>Збирає метрики</div><div style='font-size: 70%'>[HTTP GET /metrics]</div>" .->47
+    54-. "<div>Збирає метрики</div><div style='font-size: 70%'>[HTTP GET /metrics]</div>" .->49
+    58-. "<div>Читає логи для дашбордів</div><div style='font-size: 70%'>[HTTP, LogQL]</div>" .->50
+    58-. "<div>Читає метрики</div><div style='font-size: 70%'>[HTTP, PromQL]</div>" .->54
+
+  end

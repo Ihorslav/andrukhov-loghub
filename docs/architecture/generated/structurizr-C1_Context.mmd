@@ -1,0 +1,29 @@
+graph LR
+  linkStyle default fill:#ffffff
+
+  subgraph diagram ["System Context View: LogHub"]
+    style diagram fill:#ffffff,stroke:#ffffff
+
+    1["<div style='font-weight: bold'>Розробник</div><div style='font-size: 70%; margin-top: 0px'>[Person]</div><div style='font-size: 80%; margin-top:10px'>Шукає записи за сервісом,<br />рівнем і trace_id, переглядає<br />дашборди.</div>"]
+    style 1 fill:#1f4e78,stroke:#153654,color:#ffffff
+    2["<div style='font-weight: bold'>Черговий інженер (SRE)</div><div style='font-size: 70%; margin-top: 0px'>[Person]</div><div style='font-size: 80%; margin-top:10px'>Отримує сповіщення, розслідує<br />інциденти, веде правила<br />сповіщень як код.</div>"]
+    style 2 fill:#1f4e78,stroke:#153654,color:#ffffff
+    4["<div style='font-weight: bold'>Розподілені застосунки</div><div style='font-size: 70%; margin-top: 0px'>[Software System]</div><div style='font-size: 80%; margin-top:10px'>Контейнеризовані сервіси<br />(order, payment, auth), що<br />пишуть структуровані логи у<br />stdout.</div>"]
+    style 4 fill:#8c8c8c,stroke:#626262,color:#ffffff
+    5["<div style='font-weight: bold'>Telegram Bot API</div><div style='font-size: 70%; margin-top: 0px'>[Software System]</div><div style='font-size: 80%; margin-top:10px'>Канал доставки сповіщень.</div>"]
+    style 5 fill:#8c8c8c,stroke:#626262,color:#ffffff
+    6["<div style='font-weight: bold'>SMTP-сервер</div><div style='font-size: 70%; margin-top: 0px'>[Software System]</div><div style='font-size: 80%; margin-top:10px'>Резервний канал доставки<br />сповіщень e-mail.</div>"]
+    style 6 fill:#8c8c8c,stroke:#626262,color:#ffffff
+    7["<div style='font-weight: bold'>GitHub</div><div style='font-size: 70%; margin-top: 0px'>[Software System]</div><div style='font-size: 80%; margin-top:10px'>Репозиторій коду й<br />конфігурації, GitHub Actions<br />(CI/CD), GHCR (реєстр<br />образів).</div>"]
+    style 7 fill:#8c8c8c,stroke:#626262,color:#ffffff
+    8["<div style='font-weight: bold'>LogHub</div><div style='font-size: 70%; margin-top: 0px'>[Software System]</div><div style='font-size: 80%; margin-top:10px'>Збирає, нормалізує, маскує,<br />зберігає логи; пошук,<br />дашборди, сповіщення.</div>"]
+    style 8 fill:#2e75b6,stroke:#20517f,color:#ffffff
+
+    4-. "<div>Надсилає логи</div><div style='font-size: 70%'>[stdout → fluentd / HTTP JSON]</div>" .->8
+    1-. "<div>Шукає логи, переглядає<br />дашборди</div><div style='font-size: 70%'>[HTTPS]</div>" .->8
+    2-. "<div>Розслідує інциденти, змінює<br />правила (через PR)</div><div style='font-size: 70%'>[HTTPS]</div>" .->8
+    8-. "<div>Надсилає сповіщення</div><div style='font-size: 70%'>[HTTPS]</div>" .->5
+    8-. "<div>Надсилає сповіщення</div><div style='font-size: 70%'>[SMTP/TLS]</div>" .->6
+    7-. "<div>Збирає образи й розгортає<br />нові версії</div><div style='font-size: 70%'>[GitHub Actions, SSH]</div>" .->8
+
+  end

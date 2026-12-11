@@ -1,0 +1,61 @@
+@startuml
+title <size:24>Deployment View: LogHub - Production</size>\n<size:24>Фізичне уявлення: розгортання на VM Multipass</size>
+
+set separator none
+left to right direction
+
+<style>
+  root {
+    BackgroundColor: #ffffff
+    FontColor: #444444
+  }
+</style>
+
+!include <C4/C4>
+!include <C4/C4_Context>
+!include <C4/C4_Container>
+!include <C4/C4_Deployment>
+
+Deployment_Node(Production.Macрозробникахост, "Mac розробника (хост)", $type="Multipass", $descr="Apple M1, macOS", $tags="", $link="") {
+  Deployment_Node(Production.Macрозробникахост.loghubvm, "loghub-vm", $type="Multipass VM", $descr="Ubuntu 24.04 LTS, 2 vCPU, 4 ГБ RAM; створюється Terraform, налаштовується Ansible", $tags="", $link="") {
+    Deployment_Node(Production.Macрозробникахост.loghubvm.DockerEngineComposeplugin, "Docker Engine + Compose plugin", $type="Docker 28", $descr="Контейнери запускає CD-конвеєр: docker compose pull && up -d", $tags="", $link="") {
+      Deployment_Node(Production.Macрозробникахост.loghubvm.DockerEngineComposeplugin.app_net, "app_net", $type="Docker bridge", $descr="Мережа застосунків і приймання", $tags="", $link="") {
+        Container(Production.Macрозробникахост.loghubvm.DockerEngineComposeplugin.app_net.Агентзбору_1, "Агент збору", $techn="Fluent Bit 3.2", $descr="Читає stdout контейнерів через драйвер fluentd, буферизує на диску, пересилає пакетами.", $tags="", $link="")
+      }
+
+      Deployment_Node(Production.Macрозробникахост.loghubvm.DockerEngineComposeplugin.app_netinternal_net, "app_net + internal_net", $type="Docker bridge", $descr="Сервіси на межі мереж", $tags="", $link="") {
+        Container(Production.Macрозробникахост.loghubvm.DockerEngineComposeplugin.app_netinternal_net.ingestservice_1, "ingest-service", $techn="Python 3.12, FastAPI", $descr="Перевіряє API-ключ, розбирає, нормалізує (OTel), маскує ПД, буферизує, пише в Loki; спул при збоях.", $tags="", $link="")
+        Container(Production.Macрозробникахост.loghubvm.DockerEngineComposeplugin.app_netinternal_net.queryservice_1, "query-service", $techn="Python 3.12, FastAPI", $descr="REST API пошуку й перегляду trace, RBAC, будує LogQL з екрануванням.", $tags="", $link="")
+      }
+
+      Deployment_Node(Production.Macрозробникахост.loghubvm.DockerEngineComposeplugin.internal_net, "internal_net", $type="Docker bridge", $descr="Внутрішня мережа без опублікованих портів (крім Grafana)", $tags="", $link="") {
+        Container(Production.Macрозробникахост.loghubvm.DockerEngineComposeplugin.internal_net.alertservice_1, "alert-service", $techn="Python 3.12, FastAPI", $descr="Обчислює правила сповіщень (YAML у Git), автомат станів, доставляє сповіщення.", $tags="", $link="")
+        ContainerDb(Production.Macрозробникахост.loghubvm.DockerEngineComposeplugin.internal_net.Сховищелогів_1, "Сховище логів", $techn="Grafana Loki 3.4", $descr="Індексує лише мітки service/env/level, вміст — стиснуті чанки; ротація 14 днів.", $tags="", $link="")
+        ContainerDb(Production.Macрозробникахост.loghubvm.DockerEngineComposeplugin.internal_net.Prometheus_1, "Prometheus", $techn="Prometheus 3.2", $descr="Збирає метрики сервісів платформи (/metrics).", $tags="", $link="")
+        Container(Production.Macрозробникахост.loghubvm.DockerEngineComposeplugin.internal_net.Grafana_1, "Grafana", $techn="Grafana 11.5", $descr="Дашборди «LogHub — огляд сервісів», Explore по LogQL.", $tags="", $link="")
+      }
+
+    }
+
+  }
+
+}
+
+Deployment_Node(Production.GitHub, "GitHub", $type="SaaS", $descr="github.com", $tags="", $link="") {
+  Deployment_Node(Production.GitHub.GitHubActions, "GitHub Actions", $type="Runner", $descr="CI/CD: lint → test → build → Trivy → push → deploy", $tags="", $link="")
+  Deployment_Node(Production.GitHub.GHCR, "GHCR", $type="Container Registry", $descr="Реєстр образів ghcr.io/ihorslav/loghub-*:<sha>", $tags="", $link="")
+}
+
+Rel(Production.Macрозробникахост.loghubvm.DockerEngineComposeplugin.app_net.Агентзбору_1, Production.Macрозробникахост.loghubvm.DockerEngineComposeplugin.app_netinternal_net.ingestservice_1, "Пересилає пакети записів", $techn="HTTP POST /api/v1/logs, X-Api-Key", $tags="", $link="")
+Rel(Production.Macрозробникахост.loghubvm.DockerEngineComposeplugin.app_netinternal_net.ingestservice_1, Production.Macрозробникахост.loghubvm.DockerEngineComposeplugin.internal_net.Сховищелогів_1, "Записує потоки", $techn="HTTP Push API, ≤ 1 МБ", $tags="", $link="")
+Rel(Production.Macрозробникахост.loghubvm.DockerEngineComposeplugin.app_netinternal_net.queryservice_1, Production.Macрозробникахост.loghubvm.DockerEngineComposeplugin.internal_net.Сховищелогів_1, "Виконує запити", $techn="HTTP, LogQL", $tags="", $link="")
+Rel(Production.Macрозробникахост.loghubvm.DockerEngineComposeplugin.internal_net.alertservice_1, Production.Macрозробникахост.loghubvm.DockerEngineComposeplugin.internal_net.Сховищелогів_1, "Обчислює правила кожні 30 с", $techn="HTTP, LogQL", $tags="", $link="")
+Rel(Production.Macрозробникахост.loghubvm.DockerEngineComposeplugin.internal_net.Prometheus_1, Production.Macрозробникахост.loghubvm.DockerEngineComposeplugin.app_netinternal_net.ingestservice_1, "Збирає метрики", $techn="HTTP GET /metrics", $tags="", $link="")
+Rel(Production.Macрозробникахост.loghubvm.DockerEngineComposeplugin.internal_net.Prometheus_1, Production.Macрозробникахост.loghubvm.DockerEngineComposeplugin.app_netinternal_net.queryservice_1, "Збирає метрики", $techn="HTTP GET /metrics", $tags="", $link="")
+Rel(Production.Macрозробникахост.loghubvm.DockerEngineComposeplugin.internal_net.Prometheus_1, Production.Macрозробникахост.loghubvm.DockerEngineComposeplugin.internal_net.alertservice_1, "Збирає метрики", $techn="HTTP GET /metrics", $tags="", $link="")
+Rel(Production.Macрозробникахост.loghubvm.DockerEngineComposeplugin.internal_net.Grafana_1, Production.Macрозробникахост.loghubvm.DockerEngineComposeplugin.internal_net.Сховищелогів_1, "Читає логи для дашбордів", $techn="HTTP, LogQL", $tags="", $link="")
+Rel(Production.Macрозробникахост.loghubvm.DockerEngineComposeplugin.internal_net.Grafana_1, Production.Macрозробникахост.loghubvm.DockerEngineComposeplugin.internal_net.Prometheus_1, "Читає метрики", $techn="HTTP, PromQL", $tags="", $link="")
+
+SHOW_LEGEND(true)
+hide stereotypes
+@enduml

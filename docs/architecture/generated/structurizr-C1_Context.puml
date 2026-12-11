@@ -1,0 +1,34 @@
+@startuml
+title <size:24>System Context View: LogHub</size>\n<size:24>Рівень 1: контекст системи LogHub</size>
+
+set separator none
+left to right direction
+
+<style>
+  root {
+    BackgroundColor: #ffffff
+    FontColor: #444444
+  }
+</style>
+
+!include <C4/C4>
+!include <C4/C4_Context>
+
+Person(Розробник, "Розробник", $descr="Шукає записи за сервісом, рівнем і trace_id, переглядає дашборди.", $tags="", $link="")
+Person(ЧерговийінженерSRE, "Черговий інженер (SRE)", $descr="Отримує сповіщення, розслідує інциденти, веде правила сповіщень як код.", $tags="", $link="")
+System(Розподіленізастосунки, "Розподілені застосунки", $descr="Контейнеризовані сервіси (order, payment, auth), що пишуть структуровані логи у stdout.", $tags="", $link="")
+System(TelegramBotAPI, "Telegram Bot API", $descr="Канал доставки сповіщень.", $tags="", $link="")
+System(SMTPсервер, "SMTP-сервер", $descr="Резервний канал доставки сповіщень e-mail.", $tags="", $link="")
+System(GitHub, "GitHub", $descr="Репозиторій коду й конфігурації, GitHub Actions (CI/CD), GHCR (реєстр образів).", $tags="", $link="")
+System(LogHub, "LogHub", $descr="Збирає, нормалізує, маскує, зберігає логи; пошук, дашборди, сповіщення.", $tags="", $link="")
+
+Rel(Розподіленізастосунки, LogHub, "Надсилає логи", $techn="stdout → fluentd / HTTP JSON", $tags="", $link="")
+Rel(Розробник, LogHub, "Шукає логи, переглядає дашборди", $techn="HTTPS", $tags="", $link="")
+Rel(ЧерговийінженерSRE, LogHub, "Розслідує інциденти, змінює правила (через PR)", $techn="HTTPS", $tags="", $link="")
+Rel(LogHub, TelegramBotAPI, "Надсилає сповіщення", $techn="HTTPS", $tags="", $link="")
+Rel(LogHub, SMTPсервер, "Надсилає сповіщення", $techn="SMTP/TLS", $tags="", $link="")
+Rel(GitHub, LogHub, "Збирає образи й розгортає нові версії", $techn="GitHub Actions, SSH", $tags="", $link="")
+
+SHOW_LEGEND(true)
+hide stereotypes
+@enduml

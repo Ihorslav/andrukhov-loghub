@@ -4,6 +4,13 @@
 
 Ланцюжок даних: демо-сервіси → Fluent Bit → **ingest-service** (розбір, нормалізація, маскування ПД, буфер, спул) → Grafana Loki → **query-service** (REST, RBAC) / Grafana. Правила сповіщень обчислює **alert-service** і надсилає в Telegram або email.
 
+## Документація
+
+- [Вимоги: User Stories і вимірювані НФВ](docs/requirements.md)
+- [Життєвий цикл: Scrum + DevOps](docs/lifecycle.md)
+- [Архітектура C4 як код (Structurizr DSL, Mermaid)](docs/architecture/README.md)
+- [Журнал архітектурних рішень (ADR)](docs/adr/)
+
 ## Швидкий старт
 
 Потрібні Docker Desktop (або Docker Engine з Compose v2) і близько 2 ГБ вільного місця.
