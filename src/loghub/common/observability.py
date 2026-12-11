@@ -40,9 +40,7 @@ def add_http_metrics(app: FastAPI, registry: CollectorRegistry) -> None:
     Мітка route — шаблон маршруту FastAPI (/api/v1/traces/{trace_id}), а не фактичний шлях,
     щоб кардинальність не росла з кожним trace_id.
     """
-    requests = Counter(
-        "loghub_http_requests_total", "HTTP-запити", ["method", "route", "code"], registry=registry
-    )
+    requests = Counter("loghub_http_requests_total", "HTTP-запити", ["method", "route", "code"], registry=registry)
     duration = Histogram(
         "loghub_http_request_duration_seconds",
         "Тривалість HTTP-запиту",
