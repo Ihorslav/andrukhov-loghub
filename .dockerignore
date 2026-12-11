@@ -1,6 +1,32 @@
+# Контекст збирання: лише те, що потрібно Dockerfile (pyproject.toml, src/).
+# Менший контекст — швидше збирання й немає секретів/артефактів в образі.
 .git
+.github
+.gitignore
+.dockerignore
+.env
+.env.*
+!.env.example
 .venv
+venv
 **/__pycache__
+**/*.pyc
+.pytest_cache
+.ruff_cache
+.coverage
+coverage.xml
+junit.xml
+*.egg-info
+build
+dist
 docs
 tests
-*.pyc
+scripts
+infra
+deploy
+config
+rules
+demo
+compose*.yaml
+Dockerfile
+README.md

@@ -1,10 +1,21 @@
-# LogHub: уся платформа однією командою — docker compose up -d --build
+# LogHub: уся платформа однією командою.
+#   cp .env.example .env   # секрети й версія образів (файл .env не комітиться)
+#   docker compose up -d --build --wait
+#
+# Мережі (ADR-0008):
+#   app_net      — застосунки, агент збору, точки входу ingest/query;
+#   ops_net      — Grafana (опублікований порт) та alert-service (вихід до Telegram API);
+#   internal_net — internal: true, сховища Loki і Prometheus без маршруту назовні й без опублікованих портів.
 name: loghub
 
 x-loghub: &loghub
-  image: loghub/platform:0.1.0
+  image: ${REGISTRY:-loghub}/platform:${TAG:-0.1.0}
   restart: unless-stopped
   mem_limit: 256m
+  read_only: true                    # коренева ФС лише для читання; запис — тільки в томи й tmpfs
+  tmpfs: [/tmp]
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: [ALL]
 
 x-demo-logging: &demo-logging
   driver: fluentd
@@ -17,19 +28,19 @@ services:
   # ---------- контур застосунків (app_net)
   demo-order:
     build: ./demo
-    image: loghub/demo:0.1.0
+    image: ${REGISTRY:-loghub}/demo:${TAG:-0.1.0}
     environment: {SERVICE: order, DOWNSTREAM: "http://demo-payment:8000/", LOAD_RPS: "5"}
     networks: [app_net]
     logging: *demo-logging
     depends_on: [fluent-bit]
   demo-payment:
-    image: loghub/demo:0.1.0
+    image: ${REGISTRY:-loghub}/demo:${TAG:-0.1.0}
     environment: {SERVICE: payment, DOWNSTREAM: "http://demo-auth:8000/", ERROR_RATE: "0.08"}
     networks: [app_net]
     logging: *demo-logging
     depends_on: [fluent-bit, demo-order]
   demo-auth:
-    image: loghub/demo:0.1.0
+    image: ${REGISTRY:-loghub}/demo:${TAG:-0.1.0}
     environment: {SERVICE: auth}
     networks: [app_net]
     logging: *demo-logging
@@ -37,21 +48,27 @@ services:
 
   fluent-bit:
     image: fluent/fluent-bit:3.2
-    environment: {INGEST_API_KEY: "${INGEST_API_KEY:-demo-ingest-key-change-me}"}
+    environment: {INGEST_API_KEY: "${INGEST_API_KEY:?задайте INGEST_API_KEY у .env}"}
     volumes:
       - ./deploy/fluent-bit.conf:/fluent-bit/etc/fluent-bit.conf:ro
       - fb_buffer:/fluent-bit/buffer
     ports: ["127.0.0.1:24224:24224"]
     networks: [app_net]
+    depends_on: {ingest-service: {condition: service_healthy}}
     mem_limit: 64m
     restart: unless-stopped
+    # образ distroless (без оболонки), тому healthcheck неможливий; стан — через HTTP :2020 і метрики
 
   # ---------- сервіси платформи
   ingest-service:
     <<: *loghub
-    build: .  # один образ для трьох сервісів збирається один раз
+    build:            # один образ для трьох сервісів збирається один раз
+      context: .
+      args: {VERSION: "${TAG:-0.1.0}", VCS_REF: "${VCS_REF:-local}"}
     command: ["uvicorn", "--factory", "loghub.ingest.app:main", "--host", "0.0.0.0", "--port", "8080"]
-    environment: {LOKI_URL: "http://loki:3100", SOURCES_FILE: /etc/loghub/sources.yaml}
+    environment:
+      LOKI_URL: "http://loki:3100"
+      SOURCES_FILE: /etc/loghub/sources.yaml   # зберігаються лише SHA-256 ключів
     ports: ["8080:8080"]  # прямий доступ застосунків без агента (UC-01)
     volumes:
       - ./config/sources.yaml:/etc/loghub/sources.yaml:ro
@@ -89,7 +106,7 @@ services:
     volumes:
       - ./rules:/etc/loghub/rules:ro
       - alert_state:/var/lib/loghub
-    networks: [internal_net]
+    networks: [ops_net, internal_net]
     depends_on: {loki: {condition: service_healthy}}
     healthcheck:
       <<: *hc
@@ -119,23 +136,39 @@ services:
     networks: [internal_net]
     mem_limit: 512m
     restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:9090/-/healthy"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
 
   grafana:
     image: grafana/grafana:11.5.2
     environment:
-      GF_SECURITY_ADMIN_PASSWORD: "${GRAFANA_ADMIN_PASSWORD:-change-me}"
+      GF_SECURITY_ADMIN_PASSWORD: "${GRAFANA_ADMIN_PASSWORD:?задайте GRAFANA_ADMIN_PASSWORD у .env}"
       GF_ANALYTICS_REPORTING_ENABLED: "false"
     volumes:
       - ./deploy/grafana/provisioning:/etc/grafana/provisioning:ro
+      - grafana_data:/var/lib/grafana
     ports: ["3000:3000"]
-    networks: [internal_net]
-    depends_on: {loki: {condition: service_healthy}}
+    networks: [ops_net, internal_net]
+    depends_on:
+      loki: {condition: service_healthy}
+      prometheus: {condition: service_healthy}
     mem_limit: 512m
     restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/api/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+      start_period: 20s
 
 networks:
   app_net:
+  ops_net:
   internal_net:
+    internal: true          # ізольована мережа сховищ: без шлюзу в інтернет і без публікації портів
 
 volumes:
   fb_buffer:
@@ -143,3 +176,4 @@ volumes:
   alert_state:
   loki_data:
   prom_data:
+  grafana_data:

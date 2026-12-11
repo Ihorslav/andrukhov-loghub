@@ -59,25 +59,27 @@ workspace "LogHub" "Платформа агрегації та аналізу л
             deploymentNode "Mac розробника (хост)" "Apple M1, macOS" "Multipass" {
                 vm = deploymentNode "loghub-vm" "Ubuntu 24.04 LTS, 2 vCPU, 4 ГБ RAM; створюється Terraform, налаштовується Ansible" "Multipass VM" {
                     deploymentNode "Docker Engine + Compose plugin" "Контейнери запускає CD-конвеєр: docker compose pull && up -d" "Docker 28" {
-                        appNet = deploymentNode "app_net" "Мережа застосунків і приймання" "Docker bridge" {
+                        appNet = deploymentNode "app_net" "Застосунки й агент збору; порт 24224 лише на 127.0.0.1" "Docker bridge" {
                             containerInstance loghub.agent
                         }
-                        both = deploymentNode "app_net + internal_net" "Сервіси на межі мереж" "Docker bridge" {
+                        both = deploymentNode "app_net + internal_net" "Точки входу: опубліковані порти 8080, 8081" "Docker bridge" {
                             containerInstance loghub.ingest
                             containerInstance loghub.query
                         }
-                        intNet = deploymentNode "internal_net" "Внутрішня мережа без опублікованих портів (крім Grafana)" "Docker bridge" {
+                        ops = deploymentNode "ops_net + internal_net" "Grafana (порт 3000) і alert-service (вихід до Telegram API)" "Docker bridge" {
                             containerInstance loghub.alert
+                            containerInstance loghub.grafana
+                        }
+                        intNet = deploymentNode "internal_net" "internal: true — без шлюзу в інтернет і без опублікованих портів" "Docker bridge, internal" {
                             containerInstance loghub.loki
                             containerInstance loghub.prom
-                            containerInstance loghub.grafana
                         }
                     }
                 }
             }
             deploymentNode "GitHub" "github.com" "SaaS" {
                 infrastructureNode "GitHub Actions" "CI/CD: lint → test → build → Trivy → push → deploy" "Runner"
-                infrastructureNode "GHCR" "Реєстр образів ghcr.io/ihorslav/loghub-*:<sha>" "Container Registry"
+                infrastructureNode "GHCR" "Реєстр образів ghcr.io/ihorslav/andrukhov-loghub/*:<sha>" "Container Registry"
             }
         }
     }

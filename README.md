@@ -16,8 +16,9 @@
 Потрібні Docker Desktop (або Docker Engine з Compose v2) і близько 2 ГБ вільного місця.
 
 ```bash
-cp .env.example .env              # за потреби змініть паролі й токени
+cp .env.example .env              # обов'язково: секрети й версія образів; без .env compose не стартує
 docker compose up -d --build --wait
+docker compose ps                 # усі сервіси зі станом (healthy)
 ```
 
 | Адреса | Що там |
@@ -35,7 +36,19 @@ curl -s -X POST localhost:8080/api/v1/logs -H 'X-Api-Key: demo-ingest-key-change
 curl -s -H 'Authorization: Bearer viewer-demo-token' localhost:8081/api/v1/traces/abc12345
 ```
 
-Зупинити платформу: `docker compose down` (додайте `-v`, щоб видалити дані).
+### Контейнери, мережі, томи (ЛР2, [ADR-0008](docs/adr/0008-container-images-and-network-topology.md))
+
+| Мережа | Тип | Учасники |
+|---|---|---|
+| `app_net` | bridge | демо-сервіси, Fluent Bit, ingest-service, query-service |
+| `ops_net` | bridge | Grafana (порт 3000), alert-service (вихід до Telegram API) |
+| `internal_net` | bridge, `internal: true` | Loki, Prometheus + сервіси, що до них звертаються |
+
+- Образ `platform` — багатоетапний (`python:3.12-slim`), процес від `uid 10001`, коренева ФС лише для читання; демо-образ — distroless `nonroot`.
+- Дані — в іменованих томах `loki_data`, `prom_data`, `grafana_data`, `spool`, `alert_state`, `fb_buffer`.
+- `./scripts/persistence_demo.sh` — запис → `docker compose down` → `up` → запис на місці.
+
+Зупинити платформу: `docker compose down` (дані лишаються); `docker compose down -v` видаляє й томи.
 
 ## Тести
 
