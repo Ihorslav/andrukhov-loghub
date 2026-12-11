@@ -50,6 +50,18 @@ curl -s -H 'Authorization: Bearer viewer-demo-token' localhost:8081/api/v1/trace
 
 Зупинити платформу: `docker compose down` (дані лишаються); `docker compose down -v` видаляє й томи.
 
+## CI/CD (ЛР3, [ADR-0009](docs/adr/0009-ci-pipeline-versioning-quality-gates.md))
+
+GitHub Flow ([docs/branching.md](docs/branching.md)): зміни — лише через PR у `main` із зеленим CI.
+Конвеєр `.github/workflows/ci.yml`: `lint` ‖ `test` ‖ `sca` → `build` (Trivy) → `integration`.
+Образи публікуються в GHCR лише з `main` і тегів `v*`:
+
+```
+ghcr.io/ihorslav/andrukhov-loghub/platform:sha-<commit>   # незмінний, однозначно відповідає коміту
+ghcr.io/ihorslav/andrukhov-loghub/platform:edge           # остання збірка main
+ghcr.io/ihorslav/andrukhov-loghub/platform:1.0.0          # реліз із тегу v1.0.0
+```
+
 ## Тести
 
 ```bash
@@ -75,5 +87,5 @@ config/, rules/       джерела, користувачі, правила с�
 deploy/               конфігурація Fluent Bit, Loki, Prometheus, Grafana
 demo/                 демо-сервіси order → payment → auth
 docs/adr, docs/diagrams (PlantUML, PNG, експорт Visual Paradigm), docs/test-results
-.github/workflows/ci.yml   lint-test → build-scan (Trivy) → integration
+.github/workflows/ci.yml   lint ‖ test ‖ sca → build + Trivy → GHCR → integration
 ```

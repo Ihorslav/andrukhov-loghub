@@ -1,4 +1,5 @@
 """Розбір форматів журналів. Шаблон Strategy: Parser + ParserRegistry."""
+
 from __future__ import annotations
 
 import json
@@ -123,10 +124,11 @@ class RegexParser:
 class SyslogParser:
     """RFC 5424: <PRI>1 TIMESTAMP HOST APP PROCID MSGID [SD] MSG."""
 
-    RE = re.compile(r"^<(?P<pri>\d{1,3})>1 (?P<ts>\S+) (?P<host>\S+) (?P<app>\S+) (?P<proc>\S+) "
-                    r"(?P<msgid>\S+) (?P<sd>-|\[.*?\]) ?(?P<msg>.*)$")
-    SEVERITY = [Severity.FATAL] * 3 + [Severity.ERROR, Severity.WARN, Severity.INFO, Severity.INFO,
-                                       Severity.DEBUG]
+    RE = re.compile(
+        r"^<(?P<pri>\d{1,3})>1 (?P<ts>\S+) (?P<host>\S+) (?P<app>\S+) (?P<proc>\S+) "
+        r"(?P<msgid>\S+) (?P<sd>-|\[.*?\]) ?(?P<msg>.*)$"
+    )
+    SEVERITY = [Severity.FATAL] * 3 + [Severity.ERROR, Severity.WARN, Severity.INFO, Severity.INFO, Severity.DEBUG]
 
     def parse(self, raw: Any, defaults: dict[str, str] | None = None) -> LogRecord:
         line = raw.get("log", "") if isinstance(raw, dict) else str(raw)
@@ -134,8 +136,13 @@ class SyslogParser:
         if not m:
             raise ParseError("рядок не відповідає формату RFC 5424")
         pri = int(m["pri"])
-        fields: dict[str, Any] = {"time": m["ts"], "msg": m["msg"], "host": m["host"],
-                                  "level": self.SEVERITY[pri % 8].name, "facility": pri // 8}
+        fields: dict[str, Any] = {
+            "time": m["ts"],
+            "msg": m["msg"],
+            "host": m["host"],
+            "level": self.SEVERITY[pri % 8].name,
+            "facility": pri // 8,
+        }
         if m["app"] != "-":
             fields["service"] = m["app"]
         return record_from_fields(fields, defaults)

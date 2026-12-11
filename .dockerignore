@@ -30,3 +30,4 @@ demo
 compose*.yaml
 Dockerfile
 README.md
+!requirements.txt

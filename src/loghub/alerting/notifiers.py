@@ -1,4 +1,5 @@
 """Канали сповіщень. Шаблони Adapter + Observer: кожен Notifier підписаний на події правил."""
+
 from __future__ import annotations
 
 import asyncio
@@ -18,8 +19,10 @@ ICON = {Event.FIRING: "🔴", Event.REPEAT: "🟠", Event.RESOLVED: "🟢"}
 
 def render(rule: AlertRule, event: Event, st: RuleState) -> str:
     head = {Event.FIRING: "СПРАЦЮВАЛО", Event.REPEAT: "ТРИВАЄ", Event.RESOLVED: "ВІДНОВЛЕНО"}[event]
-    return (f"{ICON[event]} [{head}] {rule.id}\n{rule.description}\n"
-            f"Значення: {st.value:g} (поріг {rule.threshold}) за {rule.window}\nЗапит: {rule.query()}")
+    return (
+        f"{ICON[event]} [{head}] {rule.id}\n{rule.description}\n"
+        f"Значення: {st.value:g} (поріг {rule.threshold}) за {rule.window}\nЗапит: {rule.query()}"
+    )
 
 
 class Notifier(Protocol):

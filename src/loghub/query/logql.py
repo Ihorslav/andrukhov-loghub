@@ -1,4 +1,5 @@
 """Побудова запитів LogQL з параметрів фільтра з екрануванням (захист від ін'єкцій)."""
+
 from __future__ import annotations
 
 import re
@@ -36,7 +37,7 @@ def build_selector(f: SearchFilter) -> str:
     if f.level:
         if f.level not in LEVELS:
             raise QueryError("невідомий рівень")
-        matchers.append(f"level=~{quote('|'.join(LEVELS[LEVELS.index(f.level):]))}")
+        matchers.append(f"level=~{quote('|'.join(LEVELS[LEVELS.index(f.level) :]))}")
     if not matchers:
         matchers.append('service=~".+"')  # Loki вимагає хоча б один непорожній матчер
     return "{" + ",".join(matchers) + "}"

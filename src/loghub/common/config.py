@@ -1,4 +1,5 @@
 """Конфігурація як код (NFR-09): YAML-файли + змінні оточення."""
+
 from __future__ import annotations
 
 import hashlib

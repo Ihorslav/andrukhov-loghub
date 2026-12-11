@@ -11,14 +11,14 @@ WORKDIR /build
 RUN python -m venv /opt/venv
 ENV PATH=/opt/venv/bin:$PATH
 
-# 1) Шар залежностей: інвалідується лише при зміні pyproject.toml, а не при кожній зміні коду
-COPY pyproject.toml .
+# 1) Шар залежностей із зафіксованими версіями: інвалідується лише при зміні requirements.txt,
+#    а не при кожній зміні коду
+COPY requirements.txt .
 RUN --mount=type=cache,target=/root/.cache/pip \
-    python -c "import tomllib; print('\n'.join(tomllib.load(open('pyproject.toml','rb'))['project']['dependencies']))" \
-        > requirements.txt \
- && pip install -r requirements.txt
+    pip install -r requirements.txt
 
 # 2) Шар коду: перебудовується при зміні src/, залежності беруться з кешу попереднього шару
+COPY pyproject.toml .
 COPY src ./src
 RUN --mount=type=cache,target=/root/.cache/pip \
     pip install --no-deps . \

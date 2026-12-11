@@ -1,4 +1,5 @@
 """TC-P: розбір і нормалізація записів (UC-02)."""
+
 from datetime import UTC, datetime
 
 import pytest
@@ -7,17 +8,29 @@ from loghub.core.domain import LogRecord, Severity
 from loghub.core.parsing import JsonParser, ParseError, ParserRegistry, RegexParser, SyslogParser, parse_time
 
 
-@pytest.mark.parametrize("raw,expected", [
-    ("warning", Severity.WARN), ("ERR", Severity.ERROR), ("critical", Severity.FATAL), ("info", Severity.INFO),
-    (17, Severity.ERROR), ("10", Severity.INFO), (None, Severity.INFO), ("nonsense", Severity.INFO),
-    (99, Severity.INFO), (True, Severity.INFO),
-])
+@pytest.mark.parametrize(
+    "raw,expected",
+    [
+        ("warning", Severity.WARN),
+        ("ERR", Severity.ERROR),
+        ("critical", Severity.FATAL),
+        ("info", Severity.INFO),
+        (17, Severity.ERROR),
+        ("10", Severity.INFO),
+        (None, Severity.INFO),
+        ("nonsense", Severity.INFO),
+        (99, Severity.INFO),
+        (True, Severity.INFO),
+    ],
+)
 def test_severity_parse(raw, expected):
     assert Severity.parse(raw) == expected
 
 
-@pytest.mark.parametrize("raw", [1764633600, 1764633600000, 1764633600000000000, "1764633600",
-                                 "2025-12-02T00:00:00Z", "2025-12-02T02:00:00+02:00"])
+@pytest.mark.parametrize(
+    "raw",
+    [1764633600, 1764633600000, 1764633600000000000, "1764633600", "2025-12-02T00:00:00Z", "2025-12-02T02:00:00+02:00"],
+)
 def test_parse_time_formats(raw):
     assert parse_time(raw) == datetime(2025, 12, 2, tzinfo=UTC)
 
@@ -29,16 +42,30 @@ def test_parse_time_naive_is_utc_and_bad_raises():
 
 
 def test_json_parser_maps_fields_to_schema():
-    r = JsonParser().parse({"ts": "2025-12-02T10:00:00Z", "timestamp": "2025-12-02T10:00:05Z", "level": "error",
-                            "msg": "boom", "service": "payment", "trace_id": "abc123def456", "amount": 10})
+    r = JsonParser().parse(
+        {
+            "ts": "2025-12-02T10:00:00Z",
+            "timestamp": "2025-12-02T10:00:05Z",
+            "level": "error",
+            "msg": "boom",
+            "service": "payment",
+            "trace_id": "abc123def456",
+            "amount": 10,
+        }
+    )
     assert r.timestamp == datetime(2025, 12, 2, 10, tzinfo=UTC)  # час застосунку важливіший за час агента
     assert (r.severity, r.service, r.trace_id, r.body) == (Severity.ERROR, "payment", "abc123def456", "boom")
     assert r.attributes == {"amount": 10}
 
 
 def test_json_parser_unwraps_fluent_bit_log_field():
-    r = JsonParser().parse({"date": 1764633600.5, "container_name": "/loghub-demo-order-1",
-                            "log": '{"level":"WARN","msg":"slow","service":"order"}'})
+    r = JsonParser().parse(
+        {
+            "date": 1764633600.5,
+            "container_name": "/loghub-demo-order-1",
+            "log": '{"level":"WARN","msg":"slow","service":"order"}',
+        }
+    )
     assert (r.service, r.severity, r.body) == ("order", Severity.WARN, "slow")
 
 
@@ -61,8 +88,12 @@ def test_regex_parser():
 
 def test_syslog_parser_rfc5424():
     r = SyslogParser().parse("<11>1 2025-12-02T10:00:00Z host1 billing 42 ID47 - payment failed")
-    assert (r.severity, r.service, r.body, r.attributes["host"]) == (Severity.ERROR, "billing", "payment failed",
-                                                                     "host1")
+    assert (r.severity, r.service, r.body, r.attributes["host"]) == (
+        Severity.ERROR,
+        "billing",
+        "payment failed",
+        "host1",
+    )
     with pytest.raises(ParseError):
         SyslogParser().parse("plain text")
 

@@ -2,6 +2,7 @@
 
 Шаблон Chain of Responsibility: Masker послідовно застосовує незалежні правила MaskingRule.
 """
+
 from __future__ import annotations
 
 import re
@@ -52,8 +53,11 @@ DEFAULT_RULES = (
     MaskingRule("email", re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}"), "[EMAIL]"),
     MaskingRule("iban", re.compile(r"\bUA\d{27}\b"), "[IBAN]"),
     MaskingRule("card", re.compile(r"(?<!\d)(?:\d[ -]?){12,18}\d(?!\d)"), "[CARD]", _card_check),
-    MaskingRule("phone", re.compile(
-        r"(?<![\d+])(?:\+?38[\s-]?)?\(?0[\s-]?\d{2}\)?[\s-]?\d{3}[\s-]?\d{2}[\s-]?\d{2}(?!\d)"), "[PHONE]"),
+    MaskingRule(
+        "phone",
+        re.compile(r"(?<![\d+])(?:\+?38[\s-]?)?\(?0[\s-]?\d{2}\)?[\s-]?\d{3}[\s-]?\d{2}[\s-]?\d{2}(?!\d)"),
+        "[PHONE]",
+    ),
 )
 SECRET_KEYS = re.compile(r"pass(word)?|secret|token|api[_-]?key|authorization|cookie", re.I)
 
@@ -81,5 +85,8 @@ class Masker:
         return value
 
     def apply(self, record: LogRecord) -> LogRecord:
-        return replace(record, body=self.mask_text(record.body),
-                       attributes={k: self._mask_value(k, v) for k, v in record.attributes.items()})
+        return replace(
+            record,
+            body=self.mask_text(record.body),
+            attributes={k: self._mask_value(k, v) for k, v in record.attributes.items()},
+        )

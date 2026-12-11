@@ -16,12 +16,12 @@
 |---|---|---|---|
 | `python:3.12` (повний, одноетапно) | 1,73 ГБ | компілятори «з коробки» | величезна поверхня атаки, root, повільне завантаження |
 | `python:3.12-alpine` | ≈ 0,1 ГБ | найменший | musl: колеса manylinux не підходять, uvloop/httptools компілюються з вихідних кодів; відмінності DNS-резолвера |
-| `gcr.io/distroless/python3` | ≈ 0,1 ГБ | без оболонки й пакетного менеджера | лише Python 3.11 у debian12; немає shell для healthcheck через `python -c` неможливо оновити пакети |
+| `gcr.io/distroless/python3` | ≈ 0,1 ГБ | без оболонки й пакетного менеджера | Python 3.13 у debian13 (debian12 — 3.11); немає shell для healthcheck через `python -c` неможливо оновити пакети |
 | **`python:3.12-slim` + багатоетапне збирання** | **323 МБ** | glibc, готові колеса, `apt upgrade` для виправлень CVE, той самий Python у build і runtime | більший за alpine/distroless |
 
 \* розміри з `docker images` у Docker Desktop (containerd image store); `loghub/platform:old-0.1.0` — 298 МБ, без шару оновлень безпеки.
 
-Для демо-сервісу (лише стандартна бібліотека) обрано **distroless `python3-debian12:nonroot`**: 92,5 МБ замість 203 МБ, без shell і root.
+Для демо-сервісу (лише стандартна бібліотека) обрано **distroless `python3-debian13:nonroot`**: ≈ 0,1 ГБ замість 203 МБ, без shell і root. Спершу використовувався `python3-debian12` (92,5 МБ), але в ЛР3 Trivy у CI заблокував його збірку — 48 HIGH-вразливостей із доступними виправленнями (glibc, expat), яких Google ще не переніс у образ; debian13 — 0.
 
 ### Топологія мереж
 

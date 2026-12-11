@@ -3,6 +3,7 @@
 Пише структуровані JSON-логи у stdout і передає trace_id у заголовку traceparent наступному сервісу,
 тож один запит користувача можна відстежити в LogHub через усі три сервіси.
 """
+
 import json
 import os
 import random
@@ -56,8 +57,13 @@ class Handler(BaseHTTPRequestHandler):
         except Exception as exc:  # noqa: BLE001
             status = 502
             log("ERROR", f"обробку запиту не завершено: {exc}", trace_id)
-        log("INFO", "запит оброблено", trace_id, http_status=status,
-            duration_ms=round((time.perf_counter() - t0) * 1000, 1))
+        log(
+            "INFO",
+            "запит оброблено",
+            trace_id,
+            http_status=status,
+            duration_ms=round((time.perf_counter() - t0) * 1000, 1),
+        )
         self.send_response(status)
         self.end_headers()
 
@@ -73,8 +79,9 @@ def handle(trace_id):
             log("ERROR", "timeout під час звернення до платіжного шлюзу", trace_id, gateway="bank-api")
             raise RuntimeError("payment gateway timeout")
     else:
-        log("DEBUG", "перевірено токен користувача, телефон +380 67 123 45 67", trace_id,
-            password="secret-from-request")  # noqa: S106 — демонстрація маскування
+        log(
+            "DEBUG", "перевірено токен користувача, телефон +380 67 123 45 67", trace_id, password="secret-from-request"
+        )  # noqa: S106 — демонстрація маскування
         if random.random() < ERROR_RATE / 2:  # noqa: S311
             log("WARN", "повторна спроба входу з невірним паролем", trace_id)
     if DOWNSTREAM:

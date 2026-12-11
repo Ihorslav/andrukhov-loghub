@@ -1,4 +1,5 @@
 """TC-A: правила сповіщень, автомат станів, оцінювання та доставлення (UC-06, UC-07)."""
+
 from datetime import UTC, datetime, timedelta
 
 import httpx
@@ -12,8 +13,16 @@ from loghub.alerting.notifiers import LogNotifier, TelegramNotifier
 from loghub.alerting.rules import AlertRule, load_rules, parse_duration
 from loghub.alerting.state import AlertState, Event, RuleState
 
-RULE = {"id": "pay-timeouts", "selector": {"service": "payment", "level": "error"}, "pattern": "timeout",
-        "threshold": 3, "window": "1m", "for": "30s", "suppress_for": "10m", "channels": [{"type": "log"}]}
+RULE = {
+    "id": "pay-timeouts",
+    "selector": {"service": "payment", "level": "error"},
+    "pattern": "timeout",
+    "threshold": 3,
+    "window": "1m",
+    "for": "30s",
+    "suppress_for": "10m",
+    "channels": [{"type": "log"}],
+}
 T0 = datetime(2025, 12, 2, tzinfo=UTC)
 
 
@@ -24,17 +33,28 @@ def test_rule_query_and_durations():
     assert parse_duration("2h") == timedelta(hours=2)
 
 
-@pytest.mark.parametrize("patch", [{"selector": {}}, {"selector": {"host": "x"}}, {"selector": {"level": "loud"}},
-                                   {"window": "5 min"}, {"threshold": -1}, {"channels": []}, {"id": "Bad Id"},
-                                   {"channels": [{"type": "sms"}]}])
+@pytest.mark.parametrize(
+    "patch",
+    [
+        {"selector": {}},
+        {"selector": {"host": "x"}},
+        {"selector": {"level": "loud"}},
+        {"window": "5 min"},
+        {"threshold": -1},
+        {"channels": []},
+        {"id": "Bad Id"},
+        {"channels": [{"type": "sms"}]},
+    ],
+)
 def test_invalid_rules_rejected(patch):
     with pytest.raises(ValidationError):
         AlertRule.model_validate(RULE | patch)
 
 
 def test_load_rules_dir_and_duplicates(tmp_path):
-    (tmp_path / "a.yaml").write_text("rules:\n  - {id: r1, selector: {level: fatal}, threshold: 0, "
-                                     "channels: [{type: log}]}\n")
+    (tmp_path / "a.yaml").write_text(
+        "rules:\n  - {id: r1, selector: {level: fatal}, threshold: 0, channels: [{type: log}]}\n"
+    )
     assert [r.id for r in load_rules(tmp_path)] == ["r1"]
     (tmp_path / "b.yaml").write_text((tmp_path / "a.yaml").read_text())
     with pytest.raises(ValueError, match="дубльовані"):
@@ -55,9 +75,16 @@ def run(st, values, step=timedelta(seconds=30), for_=timedelta(seconds=30), sup=
 def test_state_machine_full_cycle():
     seq = run(RuleState(), [5, 5, 6, 7, 7, 7, 8, 1, 0])
     assert seq == [
-        (None, AlertState.PENDING), (Event.FIRING, AlertState.FIRING), (None, AlertState.SUPPRESSED),
-        (None, AlertState.SUPPRESSED), (None, AlertState.SUPPRESSED), (Event.REPEAT, AlertState.FIRING),
-        (None, AlertState.SUPPRESSED), (Event.RESOLVED, AlertState.RESOLVED), (None, AlertState.OK)]
+        (None, AlertState.PENDING),
+        (Event.FIRING, AlertState.FIRING),
+        (None, AlertState.SUPPRESSED),
+        (None, AlertState.SUPPRESSED),
+        (None, AlertState.SUPPRESSED),
+        (Event.REPEAT, AlertState.FIRING),
+        (None, AlertState.SUPPRESSED),
+        (Event.RESOLVED, AlertState.RESOLVED),
+        (None, AlertState.OK),
+    ]
 
 
 def test_short_spike_filtered_by_pending():
@@ -141,8 +168,9 @@ async def test_loki_counter_and_telegram_adapter():
 
 
 def test_alert_api(tmp_path):
-    (tmp_path / "r.yaml").write_text("rules:\n  - {id: r1, selector: {level: fatal}, threshold: 0, "
-                                     "channels: [{type: log}]}\n")
+    (tmp_path / "r.yaml").write_text(
+        "rules:\n  - {id: r1, selector: {level: fatal}, threshold: 0, channels: [{type: log}]}\n"
+    )
 
     async def counter(q):
         return 0
@@ -150,8 +178,11 @@ def test_alert_api(tmp_path):
     ev = AlertEvaluator([AlertRule.model_validate(RULE)], counter, [LogNotifier()])
     with TestClient(create_app(ev, str(tmp_path), period=0)) as c:
         assert c.get("/api/v1/rules").json()[0]["state"] == "OK"
-        ok = c.post("/api/v1/rules/validate", content="rules:\n  - {id: x1, selector: {level: error}, "
-                    "threshold: 1, channels: [{type: log}]}", headers={"Content-Type": "text/plain"})
+        ok = c.post(
+            "/api/v1/rules/validate",
+            content="rules:\n  - {id: x1, selector: {level: error}, threshold: 1, channels: [{type: log}]}",
+            headers={"Content-Type": "text/plain"},
+        )
         assert ok.json() == {"valid": True, "rules": ["x1"]}
         bad = c.post("/api/v1/rules/validate", content="rules: [{id: X}]", headers={"Content-Type": "text/plain"})
         assert bad.status_code == 422

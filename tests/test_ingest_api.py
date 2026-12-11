@@ -1,4 +1,5 @@
 """TC-I: API приймання (UC-01): автентифікація, обмеження, маскування, запис у сховище."""
+
 import json
 
 import pytest
@@ -15,8 +16,7 @@ KEY = "test-key"
 @pytest.fixture
 def env():
     storage = MemoryStorage()
-    app = create_app([Source("demo", "json", sha256(KEY), "demo")], storage, BatchBuffer(max_size=2),
-                     flush_period=3600)
+    app = create_app([Source("demo", "json", sha256(KEY), "demo")], storage, BatchBuffer(max_size=2), flush_period=3600)
     with TestClient(app) as client:
         yield client, storage, app
 
@@ -27,8 +27,13 @@ def post(client, body, key=KEY):
 
 def test_accepts_batch_and_masks_before_storage(env):
     client, storage, _ = env
-    r = post(client, [{"level": "error", "msg": "fail for a@b.com", "service": "payment"},
-                      {"level": "info", "msg": "ok", "service": "payment", "password": "123"}])
+    r = post(
+        client,
+        [
+            {"level": "error", "msg": "fail for a@b.com", "service": "payment"},
+            {"level": "info", "msg": "ok", "service": "payment", "password": "123"},
+        ],
+    )
     assert r.status_code == 202 and r.json() == {"accepted": 2, "rejected": 0, "errors": []}
     client.portal.call(env[2].state.pipeline.wait_idle)  # фонове скидання буфера
     lines = storage.lines()

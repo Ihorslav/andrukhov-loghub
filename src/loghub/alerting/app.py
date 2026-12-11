@@ -1,4 +1,5 @@
 """alert-service: правила та стани (/api/v1/rules), перевірка YAML для CI, фонове оцінювання."""
+
 from __future__ import annotations
 
 import asyncio
@@ -42,8 +43,10 @@ def create_app(evaluator: AlertEvaluator, rules_path: str | None = None, period:
 
     @app.get("/api/v1/rules", summary="Правила та їхні поточні стани")
     async def rules() -> list[dict]:
-        return [{"id": r.id, "query": r.query(), "threshold": r.threshold,
-                 **evaluator.states[r.id].to_dict()} for r in evaluator.rules]
+        return [
+            {"id": r.id, "query": r.query(), "threshold": r.threshold, **evaluator.states[r.id].to_dict()}
+            for r in evaluator.rules
+        ]
 
     @app.post("/api/v1/rules/validate", summary="Перевірити YAML-опис правил без застосування")
     async def validate(text: str = Body(..., media_type="text/plain")) -> dict:
@@ -73,10 +76,20 @@ def main() -> FastAPI:
     if env("TELEGRAM_TOKEN", ""):
         notifiers.append(TelegramNotifier(env("TELEGRAM_TOKEN", "")))
     if env("SMTP_HOST", ""):
-        notifiers.append(SmtpNotifier(env("SMTP_HOST", ""), int(env("SMTP_PORT", "587")),
-                                      env("SMTP_FROM", "loghub@localhost"), env("SMTP_USER", ""),
-                                      env("SMTP_PASSWORD", "")))
+        notifiers.append(
+            SmtpNotifier(
+                env("SMTP_HOST", ""),
+                int(env("SMTP_PORT", "587")),
+                env("SMTP_FROM", "loghub@localhost"),
+                env("SMTP_USER", ""),
+                env("SMTP_PASSWORD", ""),
+            )
+        )
     path = env("RULES_DIR", "/etc/loghub/rules")
-    ev = AlertEvaluator(load_rules(path), loki_counter(env("LOKI_URL", "http://loki:3100")), notifiers,
-                        env("STATE_FILE", "/var/lib/loghub/alert-state.json"))
+    ev = AlertEvaluator(
+        load_rules(path),
+        loki_counter(env("LOKI_URL", "http://loki:3100")),
+        notifiers,
+        env("STATE_FILE", "/var/lib/loghub/alert-state.json"),
+    )
     return create_app(ev, path, float(env("EVAL_PERIOD", "30")))

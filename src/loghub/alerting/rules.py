@@ -1,4 +1,5 @@
 """Правила сповіщень як код (ADR-06): опис у YAML, валідація, побудова LogQL."""
+
 from __future__ import annotations
 
 import re
