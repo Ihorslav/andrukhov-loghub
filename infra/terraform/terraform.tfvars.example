@@ -1,0 +1,5 @@
+# cp terraform.tfvars.example terraform.tfvars  (terraform.tfvars не комітиться)
+vm_name = "loghub-vm"
+cpus    = 2
+memory  = "4G"
+disk    = "20G"

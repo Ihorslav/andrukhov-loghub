@@ -1,0 +1,57 @@
+- name: Встановити ufw і fail2ban
+  ansible.builtin.apt:
+    name: [ufw, fail2ban]
+    state: present
+
+- name: Файрвол — дозволені вхідні порти
+  community.general.ufw:
+    rule: allow
+    port: "{{ item }}"
+    proto: tcp
+  loop: "{{ firewall_allowed_tcp_ports }}"
+  # 22 обробляє правило limit нижче (limit = allow + обмеження частоти); allow і limit
+  # для одного порту перезаписують одне одного → неідемпотентно (changed при кожному прогоні)
+  when: item | int != 22
+
+- name: Файрвол — обмеження частоти підключень до SSH
+  community.general.ufw:
+    rule: limit
+    port: "22"
+    proto: tcp
+
+- name: Файрвол — заборонити решту вхідних, увімкнути
+  community.general.ufw:
+    state: enabled
+    direction: incoming
+    default: deny
+
+- name: Fail2ban — захист sshd
+  ansible.builtin.copy:
+    dest: /etc/fail2ban/jail.d/sshd.local
+    content: |
+      [sshd]
+      enabled  = true
+      maxretry = 5
+      findtime = 10m
+      bantime  = 1h
+    mode: "0644"
+  notify: Restart fail2ban
+
+- name: Служба fail2ban запущена
+  ansible.builtin.service:
+    name: fail2ban
+    state: started
+    enabled: true
+
+- name: SSHD — лише ключі, без входу root
+  ansible.builtin.copy:
+    dest: /etc/ssh/sshd_config.d/10-loghub-hardening.conf
+    content: |
+      PasswordAuthentication no
+      KbdInteractiveAuthentication no
+      PermitRootLogin no
+      X11Forwarding no
+      MaxAuthTries 3
+    mode: "0644"
+    validate: /usr/sbin/sshd -t -f %s
+  notify: Reload sshd

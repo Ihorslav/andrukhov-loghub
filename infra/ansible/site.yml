@@ -1,0 +1,11 @@
+# Підготовка чистої Ubuntu 24.04 до запуску LogHub у контейнерах.
+# Ідемпотентно: повторний запуск має завершуватися з changed=0.
+#   ansible-playbook site.yml
+- name: Підготовка сервера LogHub
+  hosts: loghub
+  become: true
+  roles:
+    - common     # оновлення, часовий пояс, автоматичні оновлення безпеки
+    - security   # ufw, fail2ban, жорсткіший sshd
+    - docker     # Docker Engine + Compose plugin з офіційного репозиторію
+    - app        # каталоги застосунку, доступ користувача deploy

@@ -5,6 +5,7 @@
       "Lint (ruff, hadolint, compose, правила)",
       "Unit / component tests",
       "SCA + secrets (Trivy fs)",
+      "IaC (terraform fmt/validate, ansible-lint)",
       "Build + scan + push (platform)",
       "Build + scan + push (demo)",
       "Integration (docker compose)"
