@@ -42,6 +42,6 @@ Prometheus + Node Exporter + cAdvisor + Grafana Alerting (уже є Prometheus �
 
 Негативні (компроміси):
 - rolling на одному вузлі дає короткий простій сервісу під час перестворення контейнера (секунди); Blue-Green потребував би подвійних ресурсів ВМ 4 ГБ;
-- self-hosted runner виконує код із репозиторію на сервері — допускаються лише push у `main` (PR із форків на ньому не запускаються), репозиторій приватний;
+- self-hosted runner виконує код із репозиторію на сервері — допускаються лише push у `main` (джоба `deploy` не запускається для pull request); репозиторій публічний, тому для workflow з PR зовнішніх учасників увімкнено обов'язкове схвалення запуску (`all_external_contributors`);
 - cAdvisor працює з `privileged: true`; Node Exporter бачить файлову систему хоста (лише читання);
 - контакт Telegram рендериться з `.env` у файл на сервері (`scripts/render_alerting.py`), бо Grafana перетворює числовий chat_id із `${VAR}` на число.
