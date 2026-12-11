@@ -25,6 +25,12 @@ resource "multipass_instance" "loghub" {
   memory         = var.memory
   disk           = var.disk
   cloudinit_file = local_file.cloud_init.filename
+
+  # Провайдер знає лише шлях до файлу cloud-init, а не вміст: без цього зміна шаблону
+  # не перестворила б ВМ (cloud-init виконується лише при першому завантаженні)
+  lifecycle {
+    replace_triggered_by = [local_file.cloud_init]
+  }
 }
 
 # Інвентар Ansible генерується з фактичної IP-адреси ВМ — без ручного копіювання

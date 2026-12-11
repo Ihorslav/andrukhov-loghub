@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# Сумісність провайдера larstobi/multipass 1.4.3 з Multipass >= 1.16 (зони доступності).
+# Новий multipass друкує "Launched: loghub-vm in zone1", а провайдер бере весь хвіст рядка
+# за ім'я ВМ і далі падає на `multipass info "loghub-vm in zone1"`. Обгортка прибирає " in <zone>".
+# Використання: PATH="$PWD/bin:$PATH" terraform apply
+set -o pipefail
+self_dir="$(cd "$(dirname "$0")" && pwd)"
+real="$(PATH="$(printf '%s' "$PATH" | tr ':' '\n' | grep -vx "$self_dir" | paste -sd: -)" command -v multipass)"
+if [ "$1" = "launch" ]; then
+  "$real" "$@" 2>&1 | sed -E 's/(Launched: [^ ]+) in [^[:space:]]+/\1/g'
+else
+  exec "$real" "$@"
+fi
