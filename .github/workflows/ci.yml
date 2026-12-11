@@ -280,7 +280,9 @@ jobs:
         run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
       - name: docker compose pull && up -d, smoke-тест, відкат при збої
         working-directory: ${{ env.APP_DIR }}
-        run: scripts/deploy.sh "sha-${GITHUB_SHA}"
+        # REGISTRY рівня workflow (ghcr.io, для логіну) перекрив би REGISTRY з .env: змінні оточення
+        # мають у docker compose пріоритет над .env → образ шукався б як ghcr.io/platform
+        run: env -u REGISTRY scripts/deploy.sh "sha-${GITHUB_SHA}"
       - name: Вихід із GHCR
         if: always()
         run: docker logout ghcr.io
