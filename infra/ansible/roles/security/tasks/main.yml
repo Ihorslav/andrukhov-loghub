@@ -9,6 +9,9 @@
     port: "{{ item }}"
     proto: tcp
   loop: "{{ firewall_allowed_tcp_ports }}"
+  # 22 обробляє правило limit нижче (limit = allow + обмеження частоти); allow і limit
+  # для одного порту перезаписують одне одного → неідемпотентно (changed при кожному прогоні)
+  when: item | int != 22
 
 - name: Файрвол — обмеження частоти підключень до SSH
   community.general.ufw:
