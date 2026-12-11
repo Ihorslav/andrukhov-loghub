@@ -1,5 +1,8 @@
 #cloud-config
 # Згенеровано Terraform (infra/terraform/templates/cloud-init.yaml.tftpl)
+# Явний часовий пояс: Multipass передає у vendor-data пояс хоста macOS (застаріле Europe/Kiev),
+# якого немає в tzdata Ubuntu 24.04 → модуль timezone падає, cloud-init status: error.
+timezone: Europe/Kyiv
 users:
   - default
   - name: ${admin_user}
