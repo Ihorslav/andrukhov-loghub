@@ -260,6 +260,7 @@ jobs:
             echo "REGISTRY=${IMAGE_PREFIX,,}"
             echo "TAG=sha-${GITHUB_SHA}"
             echo "INGEST_API_KEY=${INGEST_API_KEY}"
+            echo "INGEST_API_KEY_SHA256=$(printf '%s' "$INGEST_API_KEY" | sha256sum | cut -d' ' -f1)"
             echo "GRAFANA_ADMIN_PASSWORD=${GRAFANA_ADMIN_PASSWORD}"
             echo "TELEGRAM_TOKEN=${TELEGRAM_TOKEN}"
             echo "TELEGRAM_CHAT_ID=${TELEGRAM_CHAT_ID}"

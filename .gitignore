@@ -7,6 +7,7 @@ junit.xml
 .pytest_cache/
 .ruff_cache/
 .env
+.env.production
 .DS_Store
 
 # Службові файли (генератор пояснювальної записки, презентація, скрипти діаграм)
