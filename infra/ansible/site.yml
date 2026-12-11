@@ -9,3 +9,4 @@
     - security   # ufw, fail2ban, жорсткіший sshd
     - docker     # Docker Engine + Compose plugin з офіційного репозиторію
     - app        # каталоги застосунку, доступ користувача deploy
+    - github_runner  # self-hosted runner для CD (ЛР5); потребує -e github_runner_token=…

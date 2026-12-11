@@ -1,0 +1,172 @@
+# Правила сповіщень як код (ЛР5, ADR-0011). Контакт Telegram генерує scripts/render_alerting.py з .env
+apiVersion: 1
+groups:
+- orgId: 1
+  name: loghub-infra
+  folder: LogHub
+  interval: 20s
+  rules:
+  - uid: container-down
+    title: Контейнер недоступний
+    condition: C
+    for: 1m
+    noDataState: OK
+    execErrState: Error
+    labels:
+      severity: critical
+    annotations:
+      summary: Prometheus не може зібрати метрики {{ $labels.instance }} понад 1 хв (контейнер зупинено або впав)
+      description: '{{ $labels }} значення={{ $values.B }}'
+    data:
+    - refId: A
+      datasourceUid: prometheus
+      relativeTimeRange:
+        from: 300
+        to: 0
+      model:
+        refId: A
+        expr: up{job=~"loghub|loki|node|cadvisor"}
+        instant: true
+        intervalMs: 1000
+        maxDataPoints: 43200
+    - refId: B
+      datasourceUid: __expr__
+      model:
+        refId: B
+        type: reduce
+        expression: A
+        reducer: last
+    - refId: C
+      datasourceUid: __expr__
+      model:
+        refId: C
+        type: threshold
+        expression: B
+        conditions:
+        - evaluator:
+            type: lt
+            params:
+            - 1
+  - uid: container-cpu-high
+    title: CPU контейнера > 85 %
+    condition: C
+    for: 2m
+    noDataState: OK
+    execErrState: Error
+    labels:
+      severity: warning
+    annotations:
+      summary: Контейнер {{ $labels.name }} використовує понад 85 % одного ядра 2 хв поспіль
+      description: '{{ $labels }} значення={{ $values.B }}'
+    data:
+    - refId: A
+      datasourceUid: prometheus
+      relativeTimeRange:
+        from: 300
+        to: 0
+      model:
+        refId: A
+        expr: sum by (name) (rate(container_cpu_usage_seconds_total{name=~"loghub-.+"}[1m]))
+        instant: true
+        intervalMs: 1000
+        maxDataPoints: 43200
+    - refId: B
+      datasourceUid: __expr__
+      model:
+        refId: B
+        type: reduce
+        expression: A
+        reducer: last
+    - refId: C
+      datasourceUid: __expr__
+      model:
+        refId: C
+        type: threshold
+        expression: B
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 0.85
+  - uid: http-5xx-ratio
+    title: Частка відповідей 5xx > 5 %
+    condition: C
+    for: 2m
+    noDataState: OK
+    execErrState: Error
+    labels:
+      severity: critical
+    annotations:
+      summary: Сервіс {{ $labels.instance }} повертає понад 5 % помилок 5xx
+      description: '{{ $labels }} значення={{ $values.B }}'
+    data:
+    - refId: A
+      datasourceUid: prometheus
+      relativeTimeRange:
+        from: 300
+        to: 0
+      model:
+        refId: A
+        expr: sum by (instance) (rate(loghub_http_requests_total{code=~"5.."}[5m])) / clamp_min(sum by (instance) (rate(loghub_http_requests_total[5m])), 1e-9)
+        instant: true
+        intervalMs: 1000
+        maxDataPoints: 43200
+    - refId: B
+      datasourceUid: __expr__
+      model:
+        refId: B
+        type: reduce
+        expression: A
+        reducer: last
+    - refId: C
+      datasourceUid: __expr__
+      model:
+        refId: C
+        type: threshold
+        expression: B
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 0.05
+  - uid: ingest-spool-growing
+    title: Спул ingest-service не порожній
+    condition: C
+    for: 2m
+    noDataState: OK
+    execErrState: Error
+    labels:
+      severity: warning
+    annotations:
+      summary: Loki не приймає записи — ingest-service пише пакети в спул (NFR-04)
+      description: '{{ $labels }} значення={{ $values.B }}'
+    data:
+    - refId: A
+      datasourceUid: prometheus
+      relativeTimeRange:
+        from: 300
+        to: 0
+      model:
+        refId: A
+        expr: max(loghub_ingest_spool_batches)
+        instant: true
+        intervalMs: 1000
+        maxDataPoints: 43200
+    - refId: B
+      datasourceUid: __expr__
+      model:
+        refId: B
+        type: reduce
+        expression: A
+        reducer: last
+    - refId: C
+      datasourceUid: __expr__
+      model:
+        refId: C
+        type: threshold
+        expression: B
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 0

@@ -7,6 +7,7 @@ junit.xml
 .pytest_cache/
 .ruff_cache/
 .env
+.env.production
 .DS_Store
 
 # Службові файли (генератор пояснювальної записки, презентація, скрипти діаграм)
@@ -28,3 +29,5 @@ crash.log
 # Ansible: інвентар генерує Terraform; колекції ставляться з requirements.yml
 infra/ansible/inventory.ini
 infra/ansible/.collections/
+deploy/grafana/provisioning/alerting/telegram.yaml
+.deployed_tag

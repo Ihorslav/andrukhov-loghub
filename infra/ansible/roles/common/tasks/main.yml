@@ -9,7 +9,7 @@
 
 - name: Базові пакети
   ansible.builtin.apt:
-    name: [ca-certificates, curl, gnupg, unattended-upgrades, python3-docker]
+    name: [ca-certificates, curl, gnupg, rsync, unattended-upgrades, python3-docker]
     state: present
 
 - name: Автоматичні оновлення безпеки

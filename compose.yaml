@@ -69,6 +69,7 @@ services:
     environment:
       LOKI_URL: "http://loki:3100"
       SOURCES_FILE: /etc/loghub/sources.yaml   # зберігаються лише SHA-256 ключів
+      INGEST_API_KEY_SHA256: "${INGEST_API_KEY_SHA256:-0a0fcf9d3fbaefa3c0eb9544b48302b07fcf7f8addf4dfd08789bff3648eb1ae}"
     ports: ["8080:8080"]  # прямий доступ застосунків без агента (UC-01)
     volumes:
       - ./config/sources.yaml:/etc/loghub/sources.yaml:ro
@@ -147,6 +148,9 @@ services:
     environment:
       GF_SECURITY_ADMIN_PASSWORD: "${GRAFANA_ADMIN_PASSWORD:?задайте GRAFANA_ADMIN_PASSWORD у .env}"
       GF_ANALYTICS_REPORTING_ENABLED: "false"
+      # контакт Telegram для алертів Grafana (deploy/grafana/provisioning/alerting, ЛР5)
+      TELEGRAM_TOKEN: "${TELEGRAM_TOKEN:-not-configured}"
+      TELEGRAM_CHAT_ID: "${TELEGRAM_CHAT_ID:-0}"
     volumes:
       - ./deploy/grafana/provisioning:/etc/grafana/provisioning:ro
       - grafana_data:/var/lib/grafana

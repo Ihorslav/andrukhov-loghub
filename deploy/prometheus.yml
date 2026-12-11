@@ -1,9 +1,26 @@
 global:
   scrape_interval: 15s
+  evaluation_interval: 15s
+
 scrape_configs:
+  # Сервіси платформи (RED-метрики: loghub_http_requests_total, loghub_http_request_duration_seconds)
   - job_name: loghub
     static_configs:
       - targets: ["ingest-service:8080", "query-service:8081", "alert-service:8082"]
   - job_name: loki
     static_configs:
       - targets: ["loki:3100"]
+  # Хостова ОС (USE: CPU, пам'ять, диск, мережа)
+  - job_name: node
+    static_configs:
+      - targets: ["node-exporter:9100"]
+  # Контейнери (CPU, пам'ять, мережа кожного контейнера)
+  - job_name: cadvisor
+    static_configs:
+      - targets: ["cadvisor:8080"]
+    metric_relabel_configs:
+      - source_labels: [container_label_com_docker_compose_service]
+        target_label: service
+  - job_name: prometheus
+    static_configs:
+      - targets: ["localhost:9090"]

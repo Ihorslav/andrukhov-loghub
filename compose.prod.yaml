@@ -1,0 +1,36 @@
+# Продакшн-оверлей для ВМ (ЛР5, ADR-0011).
+#   COMPOSE_FILE=compose.yaml:compose.observability.yaml:compose.prod.yaml
+# Docker публікує порти в обхід ufw, тому назовні відкрито лише :80 зворотного проксі,
+# а сервіси слухають тільки 127.0.0.1 (для smoke-тестів і діагностики на самій ВМ).
+services:
+  ingest-service:
+    ports: !override ["127.0.0.1:8080:8080"]
+  query-service:
+    ports: !override ["127.0.0.1:8081:8081"]
+  grafana:
+    ports: !reset []
+    environment:
+      GF_SERVER_ROOT_URL: "%(protocol)s://%(domain)s/grafana/"
+      GF_SERVER_SERVE_FROM_SUB_PATH: "true"
+
+  proxy:
+    image: caddy:2.10-alpine
+    ports: ["80:80"]
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+    networks: [app_net, ops_net]
+    depends_on:
+      ingest-service: {condition: service_healthy}
+      query-service: {condition: service_healthy}
+      grafana: {condition: service_healthy}
+    mem_limit: 64m
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/healthz"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+volumes:
+  caddy_data:
