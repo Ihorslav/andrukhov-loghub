@@ -1,0 +1,35 @@
+# Шаблон; рендериться scripts/render_alerting.py у provisioning/alerting/telegram.yaml (не комітиться)
+contactPoints:
+- orgId: 1
+  name: telegram-loghub
+  receivers:
+  - uid: telegram-loghub
+    type: telegram
+    disableResolveMessage: false
+    settings:
+      bottoken: __TOKEN__
+      chatid: __CHAT__
+      parse_mode: HTML
+      message: '{{ template "loghub.message" . }}'
+templates:
+- orgId: 1
+  name: loghub.message
+  template: '{{ define "loghub.message" }}{{ range .Alerts }}{{ if eq .Status "firing" }}🔥{{ else }}✅{{ end }} <b>{{ .Labels.alertname }}</b> [{{ .Status }}]
+
+    {{ .Annotations.summary }}
+
+    {{ range .Labels.SortedPairs }}{{ if and (ne .Name "alertname") (ne .Name "__name__") }}{{ .Name }}={{ .Value }} {{ end }}{{ end }}
+
+    Початок: {{ .StartsAt.Format "15:04:05" }}{{ if eq .Status "resolved" }}, кінець: {{ .EndsAt.Format "15:04:05" }}{{ end }}
+
+    {{ end }}{{ end }}'
+policies:
+- orgId: 1
+  receiver: telegram-loghub
+  group_by:
+  - alertname
+  - instance
+  - name
+  group_wait: 10s
+  group_interval: 1m
+  repeat_interval: 1h

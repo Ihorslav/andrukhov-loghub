@@ -1,0 +1,59 @@
+# Self-hosted runner GitHub Actions на ВМ (ADR-0011): CD-джоба виконується на самій ВМ.
+# Runner сам підключається до GitHub назовні (HTTPS 443) — вхідні порти й SSH-ключ у GitHub не потрібні.
+- name: Остання версія actions/runner
+  ansible.builtin.uri:
+    url: https://api.github.com/repos/actions/runner/releases/latest
+    return_content: true
+  register: github_runner_release
+  check_mode: false
+
+- name: Каталог runner
+  ansible.builtin.file:
+    path: "{{ github_runner_dir }}"
+    state: directory
+    owner: "{{ deploy_user }}"
+    group: "{{ deploy_user }}"
+    mode: "0750"
+
+- name: Завантажити й розпакувати runner
+  vars:
+    github_runner_version: "{{ github_runner_release.json.tag_name | regex_replace('^v', '') }}"
+    github_runner_arch: "{{ 'arm64' if ansible_architecture == 'aarch64' else 'x64' }}"
+    github_runner_base: https://github.com/actions/runner/releases/download
+  ansible.builtin.unarchive:
+    src: "{{ github_runner_base }}/v{{ github_runner_version }}/actions-runner-linux-{{ github_runner_arch }}-{{ github_runner_version }}.tar.gz"
+    dest: "{{ github_runner_dir }}"
+    remote_src: true
+    owner: "{{ deploy_user }}"
+    group: "{{ deploy_user }}"
+    creates: "{{ github_runner_dir }}/config.sh"
+
+- name: Зареєструвати runner у репозиторії (лише один раз)
+  ansible.builtin.command:
+    cmd: >-
+      ./config.sh --unattended --replace
+      --url https://github.com/{{ github_runner_repo }}
+      --token {{ github_runner_token }}
+      --name {{ github_runner_name }}
+      --labels {{ github_runner_labels }}
+      --work _work
+    chdir: "{{ github_runner_dir }}"
+    creates: "{{ github_runner_dir }}/.runner"
+  become: true
+  become_user: "{{ deploy_user }}"
+  when: github_runner_token | length > 0
+  no_log: true          # токен не потрапляє у вивід Ansible
+
+- name: Встановити runner як службу systemd
+  ansible.builtin.command:
+    cmd: ./svc.sh install {{ deploy_user }}
+    chdir: "{{ github_runner_dir }}"
+    creates: /etc/systemd/system/actions.runner.{{ github_runner_repo | replace('/', '-') }}.{{ github_runner_name }}.service
+  when: github_runner_token | length > 0 or (github_runner_dir + '/.runner') is file
+
+- name: Служба runner запущена
+  ansible.builtin.service:
+    name: actions.runner.{{ github_runner_repo | replace('/', '-') }}.{{ github_runner_name }}.service
+    state: started
+    enabled: true
+  when: github_runner_token | length > 0

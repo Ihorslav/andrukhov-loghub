@@ -1,0 +1,28 @@
+# Єдина точка входу LogHub на ВМ (порт 80)
+:80 {
+	encode gzip
+
+	respond /healthz "ok" 200
+
+	# Приймання логів застосунками без агента: POST /ingest/api/v1/logs
+	handle_path /ingest/* {
+		reverse_proxy ingest-service:8080
+	}
+
+	# Пошук і перегляд trace: /query/api/v1/search, /query/api/v1/traces/{id}
+	handle_path /query/* {
+		reverse_proxy query-service:8081
+	}
+
+	# Grafana працює з підшляху /grafana/
+	handle /grafana* {
+		reverse_proxy grafana:3000
+	}
+
+	redir / /grafana/ 302
+
+	log {
+		output stdout
+		format json
+	}
+}

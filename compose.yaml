@@ -147,6 +147,9 @@ services:
     environment:
       GF_SECURITY_ADMIN_PASSWORD: "${GRAFANA_ADMIN_PASSWORD:?задайте GRAFANA_ADMIN_PASSWORD у .env}"
       GF_ANALYTICS_REPORTING_ENABLED: "false"
+      # контакт Telegram для алертів Grafana (deploy/grafana/provisioning/alerting, ЛР5)
+      TELEGRAM_TOKEN: "${TELEGRAM_TOKEN:-not-configured}"
+      TELEGRAM_CHAT_ID: "${TELEGRAM_CHAT_ID:-0}"
     volumes:
       - ./deploy/grafana/provisioning:/etc/grafana/provisioning:ro
       - grafana_data:/var/lib/grafana

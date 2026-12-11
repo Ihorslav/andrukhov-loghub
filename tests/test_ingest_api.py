@@ -94,3 +94,12 @@ def test_load_sources(tmp_path, monkeypatch):
     f.write_text("sources:\n  - {name: a, format: json, api_key_sha256: x, retention_days: 60}\n")
     with pytest.raises(ValueError):
         load_sources(str(f))
+
+
+def test_red_metrics_count_status_codes(env):
+    client = env[0]
+    post(client, [{"msg": "x"}], key=None)  # без ключа → 401
+    body = client.get("/metrics").text
+    assert 'loghub_http_requests_total{code="401",method="POST",route="/api/v1/logs"}' in body
+    assert "loghub_http_request_duration_seconds_bucket" in body
+    assert 'route="/metrics"' not in body

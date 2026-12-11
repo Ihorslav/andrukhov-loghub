@@ -1,0 +1,8 @@
+github_runner_repo: Ihorslav/andrukhov-loghub
+github_runner_dir: /opt/actions-runner
+github_runner_labels: loghub-vm,production
+github_runner_name: "{{ inventory_hostname }}"
+# Короткоживучий токен реєстрації (1 год). Отримати:
+#   gh api -X POST repos/Ihorslav/andrukhov-loghub/actions/runners/registration-token --jq .token
+# і передати: ansible-playbook site.yml -e github_runner_token=<token>
+github_runner_token: ""

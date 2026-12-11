@@ -1,0 +1,43 @@
+# Обсервабіліті-стек (ЛР5, ADR-0011): метрики хоста й контейнерів + сповіщення Grafana → Telegram.
+# Підключається автоматично через COMPOSE_FILE у .env:
+#   COMPOSE_FILE=compose.yaml:compose.observability.yaml
+services:
+  node-exporter:
+    image: prom/node-exporter:v1.9.1
+    command:
+      - --path.rootfs=/host
+      - --collector.filesystem.mount-points-exclude=^/(dev|proc|sys|run|var/lib/docker/.+)($|/)
+    pid: host
+    volumes:
+      - /:/host:ro
+    networks: [internal_net]
+    mem_limit: 64m
+    read_only: true
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+
+  cadvisor:
+    image: gcr.io/cadvisor/cadvisor:v0.52.1
+    command: ["--docker_only=true", "--housekeeping_interval=15s", "--store_container_labels=false",
+              "--whitelisted_container_labels=com.docker.compose.service,com.docker.compose.project"]
+    volumes:
+      - /:/rootfs:ro
+      - /var/run:/var/run:ro
+      - /sys:/sys:ro
+      - /var/lib/docker/:/var/lib/docker:ro
+      - /dev/disk/:/dev/disk:ro
+    devices: [/dev/kmsg]
+    privileged: true          # потрібен cAdvisor для читання cgroups усіх контейнерів
+    networks: [internal_net]
+    mem_limit: 256m
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/healthz"]
+      interval: 15s
+      timeout: 3s
+      retries: 5
+
+  prometheus:
+    depends_on:
+      cadvisor: {condition: service_healthy}
+      node-exporter: {condition: service_started}
