@@ -150,6 +150,8 @@ jobs:
         uses: docker/metadata-action@v5
         with:
           images: ${{ env.IMAGE }}
+          # без latest: за замовчуванням (latest=auto) metadata-action додає його до semver-тегів (ADR-0009)
+          flavor: latest=false
           tags: |
             type=sha,format=long,prefix=sha-
             type=sha,prefix=sha-
